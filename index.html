@@ -286,7 +286,7 @@ M.CM = [
   { n: 'Cacao', tk: 'CACAO', u: 'tonn.', p: 5200, vol: 2.4, b: 0, gl: .8, grp: 2 },
   { n: 'Zucchero', tk: 'ZUCCHERO', u: 'tonn.', p: 520, vol: 1.6, b: .05, gl: .9, grp: 2 }
 ];
-M.VER = 'v2.0';
+M.VER = 'v3.1';
 M.CT = [
   { cur: 'EUR', n: 'Italia', bn: 'BTP', tkc: 'BTP', off: .15, base: 1.30, vol: 1.0, tn: [2, 5, 10, 30] },
   { cur: 'EUR', n: 'Germania', bn: 'Bund', tkc: 'BUN', off: -.25, base: 0, vol: .5, tn: [2, 5, 10, 30] },
@@ -2726,7 +2726,7 @@ M.taxOf = function (c) { return M.TAXC[c] || [.2, .2, .2, .25]; };
 
 M.Game = function (st, noSetup) {
   this.st = Object.assign({ seed: 1, level: 1, role: 'trader', years: 3, tax: true, maxLev: 3, name: 'Tu', scen: '' }, st);
-  if (this.st.ext === undefined && !noSetup) this.st.ext = 24;
+  if (this.st.ext === undefined && !noSetup) this.st.ext = 26;
   if (this.st.res === undefined) this.st.res = 'Italia'; this.applyTax();
   this.w = new M.World(this.st.seed, this.st.level, this.st.scen, this.st.ext, this.st.sz); M.refV = .25; M.refV64 = .2;
   this.w.mev = this.st.mev === undefined ? 1 : this.st.mev;
@@ -8365,7 +8365,7 @@ M.Res = (function () {
    2. Ogni fondo del catalogo ha un patrimonio stimato: quello della società diviso per quota e stelle.
    3. I mandati dei clienti istituzionali sono gare: dopo la due diligence il cliente confronta il tuo fondo con quello di 1-3 gestori rivali e sceglie il migliore. */
 (function () {
-  const GP = M.Game.prototype, clp = M.clamp, TYPES = ['sgr', 'big', 'bou', 'alt', 'pas'];
+  const GP = M.Game.prototype, clp = M.clamp, TYPES = ['sgr', 'big', 'bou', 'alt', 'pas', 'ban', 'ass'];
   GP.rivOn = function () { return this.st.ext >= 24 && !!this.p.am && !this.p.am.emp; };
   GP.rivIssMap = function () { const w = this.w; if (!this._rvIm || this._rvIm.n !== w.iss.length) { const m = {}; for (const R of w.iss) m[R.id] = R; this._rvIm = { n: w.iss.length, m }; } return this._rvIm.m; };
   /* 1. rendimento reale dei rivali: media dei rendimenti a 21 giorni dei fondi dell'emittente */
@@ -8425,6 +8425,188 @@ M.Res = (function () {
     m.dead = 'dd'; best.aum += m.size * .85; best.rep = Math.min(98, best.rep + .4);
     this.say(m.rn + ' assegna il mandato a ' + best.n + ': il tuo fondo non ha convinto in gara (concorrenti: ' + B.map(b => b.n).join(', ') + ')', 'dn'); this.amRivNews(best.n + ' vince la gara di ' + m.rn + ' per ' + M.f.big(m.size) + ' (' + M.instCatTxt(m) + ')', 'mid'); a.rep = Math.max(3, a.rep - 1);
   };
+})();
+
+/* ============ Mercato Vivo — società uniche in ogni ruolo, rivali captive, patrimonio dei fondi simulato (ext 25) ============
+   1. Banche, assicurazioni e fondi pensione entrano tra i rivali: la loro divisione di gestione compete in classifica e nelle gare.
+   2. Una società è la stessa in ogni ruolo: emittente dei fondi, rivale, cliente istituzionale, piattaforma, società quotata. Le schede lo dicono.
+   3. Ogni fondo del catalogo ha una quota del patrimonio della sua società che si muove ogni mese con rendimento, stelle e costi: il patrimonio e i flussi sono simulati.
+   4. I salvataggi vecchi (prima della correzione degli indici) avvisano che gli indici possono essere sbagliati. */
+(function () {
+  const GP = M.Game.prototype, clp = M.clamp;
+  M.AMRT.ban = 'Banca'; M.AMRT.ass = 'Compagnia assicurativa'; M.AMRT.prev = 'Fondo pensione';
+  GP.capOn = function () { return this.st.ext >= 25 && !!this.p.am && !this.p.am.emp; };
+  /* ---- 1. rivali captive ---- */
+  const ri0 = GP.amRivInit;
+  GP.amRivInit = function () {
+    ri0.call(this); if (this.st.ext < 25) return; const a = this.p.am, w = this.w, seed = this.st.seed; if (!w.iss) return;
+    const have = new Set(a.riv.map(R => R.id)), AUM = { ass: [3e9, 4e11], ban: [2e9, 8e10], prev: [3e8, 2.5e10] }, CAP = { ass: 2e12, ban: 5e11, prev: 2e11 };
+    const hu = (id, k) => M.hu(seed + 6161, id, k), lr = (id, k, x, y) => x + (y - x) * hu(id, k), L = (id, k, x, y) => Math.exp(Math.log(x) + (Math.log(y) - Math.log(x)) * hu(id, k));
+    for (const I of w.iss) {
+      if (I.id <= 1000 || !AUM[I.t] || have.has(I.id)) continue; const t = I.t, id = I.id, rg = AUM[t];
+      const u = hu(id, 18), st = t === 'ass' ? (u < .6 ? 'pru' : 'bal') : t === 'prev' ? (u < .5 ? 'pru' : u < .92 ? 'bal' : 'agg') : (u < .25 ? 'pru' : u < .8 ? 'bal' : 'agg');
+      const R = { id, n: I.n, t, nat: I.nat, natn: I.natn || 'Italia', st, nav: 100, navh: [100], aumh: [], sch: [], fines: 0, g: lr(id, 11, .4, .9), fee: lr(id, 13, t === 'prev' ? .5 : .7, t === 'prev' ? 1.1 : 1.5), bch: [], cp: 1,
+        sk: I.sk !== undefined ? I.sk : lr(id, 14, .35, .85), eth: I.eth !== undefined ? I.eth : lr(id, 15, .5, 1), ch: I.ch !== undefined ? I.ch : lr(id, 16, .4, .9), aum: L(id, 3, rg[0], rg[1]), cap: CAP[t], nf: 0 };
+      R.rep = clp(25 + 55 * (.4 * R.sk + .3 * R.eth + .3 * R.ch) + 14 * hu(id, 19) + (t === 'ass' ? 8 : t === 'ban' ? 5 : 0), 5, 95); R.sat = clp(40 + 40 * (.5 * R.sk + .3 * R.eth + .2 * R.ch) + 12 * hu(id, 20), 20, 90); R.a0 = R.aum;
+      try { R.nf = Math.max(1, this.issuerFunds(id).length); } catch (e) { R.nf = 3; } a.riv.push(R);
+    }
+  };
+  const bb0 = GP.amBuyRival;
+  GP.amBuyRival = function (id) { const R = (this.p.am.riv || []).find(x => x.id === id); if (R && R.cp) return { ok: false, msg: 'Banche, assicurazioni e fondi pensione non sono in vendita: la gestione fa parte del gruppo.' }; return bb0.call(this, id); };
+  /* ---- 2. identità unica ---- */
+  GP.entRoles = function (id) {
+    const w = this.w, a = this.p.am, out = [], I = (w.iss || []).find(x => x.id === id); if (!I) return out;
+    const nf = this.issuerFunds(id).length; if (nf) out.push('emittente di ' + nf + (nf === 1 ? ' prodotto' : ' prodotti'));
+    if (a && a.riv && a.riv.some(x => x.id === id)) out.push('gestore concorrente');
+    if (I.gid !== undefined && w.A && w.A[I.gid]) out.push('società quotata (' + (w.A[I.gid].tk || w.A[I.gid].name) + ')');
+    if (this.st.ext >= 25) { const S = a && a.inst; if (S) { const nm = (S.ms || []).filter(m => m.iss === id).length, np = (S.pl || []).filter(m => m.iss === id).length; if (nm) out.push('cliente con ' + nm + (nm === 1 ? ' mandato' : ' mandati') + ' con te'); if (np) out.push('piattaforma che distribuisce ' + np + (np === 1 ? ' tuo fondo' : ' tuoi fondi')); } }
+    if (M.INST_PLAT && M.INST_PLAT[I.t] && !out.some(x => x.startsWith('piattaforma'))) out.push('può fare da piattaforma');
+    if (a && a.gone && a.gone[id]) out.push('ex ' + a.gone[id].n + ' (rilevata)');
+    return out;
+  };
+  GP.entLine = function (id) { if (this.st.ext < 25) return ''; const r = this.entRoles(id); return r.length ? `<div class="note" style="margin:6px 0"><small class="mut">Ruoli di questa società nel gioco: <b>${r.join(' · ')}</b></small></div>` : ''; };
+  // i nomi dei nuovi rivali non coincidono mai con una società già esistente
+  const rn0 = GP.amRivNew;
+  GP.amRivNew = function (id) {
+    const R = rn0.call(this, id); if (this.st.ext < 25) return R; const a = this.p.am, used = new Set((this.w.iss || []).map(x => x.n)); for (const x of a.riv) used.add(x.n);
+    let nm = R.n, k = 2; while (used.has(nm)) nm = R.n + ' ' + (k++); R.n = nm; return R;
+  };
+  /* ---- 3. patrimonio dei fondi simulato ---- */
+  const wt = (g, f) => (f.kind === 'e' ? .8 : 1) * (1 + .3 * ((f.stars || 3) - 3)) * (.5 + 1.5 * M.hu(0x51, g, 1)) / (1 + .4 * (f.ter || 1));
+  GP.capShares = function (R) {
+    const a = this.p.am; a.cs = a.cs || {}; a.cfl = a.cfl || {}; const fl = this.issuerFunds(R.id); if (!fl.length) { delete a.cs[R.id]; return null; }
+    const S = a.cs[R.id] = a.cs[R.id] || {}; let tot = 0, miss = [];
+    for (const g of fl) { if (S[g] === undefined) miss.push(g); else tot += S[g]; }
+    for (const k of Object.keys(S)) if (!fl.includes(+k)) { tot -= S[k]; delete S[k]; }
+    if (miss.length) { let sw = 0; const W = {}; for (const g of miss) { W[g] = wt(g + (this.st.seed & 0xffff), this.w.fundMap[g]); sw += W[g]; } const part = tot > 0 ? Math.min(.15, .03 * miss.length) : 1; for (const g of miss) S[g] = part * W[g] / sw; }
+    let s = 0; for (const g of fl) s += S[g]; for (const g of fl) S[g] /= s; return S;
+  };
+  const rm1 = GP.amRivMonth;
+  GP.amRivMonth = function () {
+    if (this.st.ext < 25) return rm1.call(this); const a = this.p.am; if (!a.riv || a.rvv !== 1) this.amRivInit();
+    const pre = {}; for (const R of a.riv) pre[R.id] = R.aum; rm1.call(this); const w = this.w, seed = this.st.seed; a.cs = a.cs || {}; a.cfl = a.cfl || {};
+    for (const R of a.riv) {
+      if (R.t === 'pas' && !this.issuerFunds(R.id).length) continue; const fl = this.issuerFunds(R.id); if (!fl.length) continue;
+      const S = this.capShares(R); if (!S) continue; const old = pre[R.id] !== undefined ? pre[R.id] : R.aum, rets = {}; let mean = 0, c = 0;
+      const r12 = {}; let m12 = 0; for (const g of fl) { const r = this.instRet(g, 21), y = this.instRet(g, 252); rets[g] = r !== null && isFinite(r) && r > -.6 && r < 1 ? r : 0; r12[g] = y !== null && isFinite(y) && y > -.8 && y < 3 ? y : 0; mean += rets[g]; m12 += r12[g]; c++; } mean /= Math.max(1, c); m12 /= Math.max(1, c);
+      const before = {}; for (const g of fl) before[g] = S[g] * old * (1 + rets[g]);
+      for (const g of fl) { const f = w.fundMap[g], u = M.hu(seed + 6363, g * 131 + w.day, 1) - .5; S[g] *= Math.exp(1.6 * (rets[g] - mean) + .09 * (r12[g] - m12) + .014 * ((f.stars || 3) - 3) - .004 * ((f.ter || 1) - 1) + .006 * u); }
+      let s = 0; for (const g of fl) s += S[g]; for (const g of fl) { S[g] = Math.round(S[g] / s * 1e6) / 1e6; const fw = S[g] * R.aum - before[g]; a.cfl[g] = (a.cfl[g] || 0) * (11 / 12) + fw; }
+    }
+  };
+  const fa0 = GP.rivFundAum;
+  GP.rivFundAum = function (g) {
+    if (this.st.ext < 25) return fa0.call(this, g); const w = this.w, f = w.fundMap[g]; if (!f || f.kind === 'i' || f.owner === 'player' || f.iss === undefined) return null;
+    const a = this.p.am; if (!a || !a.riv) return fa0.call(this, g); const R = this.issuers().find ? (this.rivIssMap()[f.iss]) : null; if (!R) return null;
+    const rv = a.riv.find(x => x.id === R.id); if (!rv) return fa0.call(this, g); const S = this.capShares(rv); if (!S || S[g] === undefined) return null;
+    return { aum: S[g] * rv.aum, share: S[g], tot: rv.aum, iss: rv.n, flow: (a.cfl && a.cfl[g]) || 0, sim: 1 };
+  };
+  /* ---- 4. salvataggi vecchi: avviso sugli indici ---- */
+  const dy0 = GP.advance;
+  GP.advance = function (n) { const r = dy0.apply(this, arguments); if (this.st.ext < 22 && this.p && !this.p.idxWarn) { this.p.idxWarn = 1; this.say('Questa partita è stata creata con la vecchia numerazione degli indici: alcuni indici possono mostrare prezzi errati. Per correggerli serve una partita nuova (Menu → Nuova partita).', 'dn'); } return r; };
+})();
+
+/* ============ Mercato Vivo — deleghe al team della società di gestione (ext 26) ============
+   1. Ogni fondo attivo ha un gestore tra i tuoi dipendenti: la sua bravura sposta il rendimento (alfa), e chi ha troppi fondi rende meno.
+   2. Puoi affidare la creazione di un fondo a un dipendente: dai le direttive (tipo, strategia, costo, pubblico, capitale), lui prepara la proposta
+      in qualche giorno e tu la approvi o la rifiuti. Più è bravo, più la proposta è curata (costi, numero di titoli, scelta dei pesi).
+   3. Ogni fondo ha un pubblico di riferimento (risparmiatori, consulenti, gestori, imprese): se il prodotto è adatto raccoglie di più, altrimenti meno. */
+(function () {
+  const GP = M.Game.prototype, clp = M.clamp, hu = M.hu;
+  M.DG_STR = [['world', 'Azioni mondo'], ['sec', 'Un settore'], ['reg', 'Un\'area geografica'], ['div', 'Alti dividendi'], ['val', 'Value'], ['gro', 'Crescita'], ['mom', 'Momentum'], ['vol', 'Bassa volatilità'], ['small', 'Piccole società'], ['bond', 'Titoli di Stato'], ['cig', 'Obbligazioni societarie'], ['chy', 'High yield'], ['bmx', 'Obbligazionario globale'], ['cmd', 'Materie prime'], ['mix', 'Bilanciato 60/40']];
+  M.DG_TG = { ind: 'Risparmiatori', adv: 'Consulenti e reti', mgr: 'Gestori e SGR', co: 'Imprese e tesorerie' };
+  M.DG_COST = { l: 'Basso', m: 'Medio', h: 'Alto' };
+  M.DG_PROD = { fc: 'Fondo comune', ul: 'Polizza unit-linked', gs: 'Gestione separata', fp: 'Fondo pensione', hdg: 'Hedge fund', peq: 'Private equity' };
+  GP.dgOn = function () { return this.st.ext >= 26 && !!this.p.am && !this.p.am.emp; };
+  const DGCAP = 3; M.DG_CAP = DGCAP;
+  /* ---- 1. gestore di ogni fondo ---- */
+  GP.dgMgrOf = function (g) { const a = this.p.am, i = a && a.fm ? a.fm[g] : undefined; return i === undefined || i < 0 || i >= a.staff ? -1 : i; };
+  GP.dgLoad = function () { const a = this.p.am, c = {}; for (const g of a.funds) { const i = this.dgMgrOf(g); if (i >= 0) c[i] = (c[i] || 0) + 1; } return c; };
+  GP.dgAuto = function (g) {
+    const a = this.p.am, L = this.amRoster(), c = this.dgLoad(); let best = -1, bl = 1e9; L.forEach((p, i) => { const l = (c[i] || 0) + (p.role === 'Gestore' ? 0 : 1.5) - p.sk * .01; if (l < bl) { bl = l; best = i; } });
+    a.fm = a.fm || {}; a.fm[g] = best; return best;
+  };
+  GP.dgEffect = function (g) { // effetto del gestore sul rendimento annuo, in punti
+    const a = this.p.am, L = this.amRoster(), i = this.dgMgrOf(g); if (i < 0 || !L[i]) return -.9; const c = this.dgLoad(), p = L[i];
+    return (p.sk - 3) * (p.role === 'Gestore' ? .55 : .38) - Math.max(0, (c[i] || 0) - DGCAP) * .5;
+  };
+  const sp0 = GP.amStaffPenalty;
+  GP.amStaffPenalty = function () {
+    sp0.call(this); if (!this.dgOn()) return; const a = this.p.am, L = this.amRoster(); a.fm = a.fm || {};
+    for (const g of a.funds) if (this.dgMgrOf(g) < 0 && L.length) this.dgAuto(g);
+    const an = L.filter(p => p.role !== 'Gestore'), anE = an.length ? (an.reduce((s, p) => s + p.sk, 0) / an.length - 3) * .25 : -.15;
+    for (const g of a.funds) { const f = this.w.fundMap[g]; if (!f || f.kind !== 'm') continue; f.alpha = (f.alpha || 0) + this.dgEffect(g) + anE; }
+  };
+  const sw0 = GP.amSwap; GP.amSwap = function (i) { const r = sw0.call(this, i); if (r.ok && this.dgOn()) this.amStaffPenalty(); return r; };
+  GP.dgSetMgr = function (g, i) {
+    if (!this.dgOn()) return { ok: false, msg: 'Non disponibile' }; const a = this.p.am, L = this.amRoster(); if (!a.funds.includes(g)) return { ok: false, msg: 'Fondo non trovato' }; if (!L[i]) return { ok: false, msg: 'Persona non trovata' };
+    a.fm = a.fm || {}; a.fm[g] = i; this.amStaffPenalty(); this.dirty = true; return { ok: true, msg: L[i].n + ' segue ora ' + this.w.fundMap[g].name };
+  };
+  /* ---- 2. pubblico di riferimento ---- */
+  const FIT = { ind: { eq: 1.05, bond: 1, mix: 1.12, mon: .92, flx: 1.05, gld: .9 }, adv: { eq: 1.05, bond: 1, mix: 1.1, mon: .9, flx: 1.12, gld: 1 }, mgr: { eq: 1.1, bond: 1.08, mix: .95, mon: 1, flx: .9, gld: 1 }, co: { eq: .8, bond: 1.15, mix: .9, mon: 1.25, flx: .85, gld: .8 } };
+  GP.dgFit = function (g, k) {
+    const f = this.w.fundMap[g]; if (!f || !k) return 1; let cat = 'eq'; try { cat = (this.instFund(f) || {}).cat || 'eq'; } catch (e) { }
+    let s = (FIT[k] || {})[cat] || 1; if (k === 'ind') { if (f.ter > 1.5) s -= .1; if (f.kind === 'e' && f.ter < .3) s += .05; } if (k === 'adv' && (f.stars || 3) >= 4) s += .08; if (k === 'mgr') { if (f.kind === 'e') s += .06; if (f.ter > 1.2) s -= .1; } if (k === 'co' && (f.prod === 'gs' || f.prod === 'fp')) s += .05;
+    if (f.prod === 'hdg' || f.prod === 'peq') s *= { ind: .8, adv: 1, mgr: 1.08, co: .95 }[k]; return clp(s, .75, 1.3);
+  };
+  GP.dgSetTarget = function (g, k) { if (!this.dgOn()) return { ok: false, msg: 'Non disponibile' }; const a = this.p.am, d = a.fd[g]; if (!d) return { ok: false, msg: 'Fondo non trovato' }; if (k && !M.DG_TG[k]) return { ok: false, msg: 'Pubblico non valido' }; if (k) d.tg = k; else delete d.tg; this.dirty = true; return { ok: true }; };
+  const ad0 = GP.amDay;
+  GP.amDay = function () {
+    const a = this.p.am; if (!a || !this.dgOn()) return ad0.call(this); const pre = {}; for (const g of a.funds) { const d = a.fd[g]; if (d && d.tg) pre[g] = d.flows || 0; }
+    ad0.call(this); for (const g in pre) { const d = a.fd[g]; if (!d) continue; const dF = (d.flows || 0) - pre[g]; if (dF > 0) { const x = dF * (this.dgFit(+g, d.tg) - 1); d.aum = Math.max(0, d.aum + x); d.flows += x; } }
+    this.dgDay();
+  };
+  const ss0 = GP.amSrcStep;
+  GP.amSrcStep = function (pre) {
+    const a = this.p.am; if (!a || !this.dgOn() || !a.funds.some(g => a.fd[g] && a.fd[g].tg)) return ss0.call(this, pre);
+    const all = a.funds, keep = all.filter(g => !(a.fd[g] && a.fd[g].tg)), base = M.SRCSH;
+    try { a.funds = keep; ss0.call(this, pre); for (const g of all) { const d = a.fd[g]; if (!d || !d.tg) continue; const tl = o => { const r = {}; let s = 0; for (const k in o) { r[k] = o[k] * (k === d.tg ? 1.7 : 1); s += r[k]; } for (const k in r) r[k] /= s; return r; }; M.SRCSH = { e: tl(base.e), m: tl(base.m) }; a.funds = [g]; ss0.call(this, pre); } }
+    finally { M.SRCSH = base; a.funds = all; }
+  };
+  /* ---- 3. incarichi ---- */
+  const live = t => t.st === 'work' || t.st === 'ready';
+  GP.dgTasks = function () { const a = this.p.am; a.dgt = a.dgt || []; return a.dgt; };
+  GP.dgDays = function (who) { const L = this.amRoster(), p = L[who]; if (!p) return 0; const an = L.filter((q, i) => i !== who && q.role !== 'Gestore').length; return Math.max(6, Math.round(26 - 3.5 * p.sk - an * 1.5)); };
+  GP.dgNew = function (who, b) {
+    if (!this.dgOn()) return { ok: false, msg: 'Non disponibile' }; const a = this.p.am, T = this.dgTasks(), L = this.amRoster(), p = L[who]; if (!p) return { ok: false, msg: 'Scegli un dipendente' };
+    if (T.some(t => t.who === who && live(t))) return { ok: false, msg: p.n + ' ha già un incarico in corso' }; if (!M.DG_STR.some(x => x[0] === b.s)) return { ok: false, msg: 'Scegli una strategia' };
+    const seed = Math.round((+b.seed || 0) / 1e4) * 1e4; if (!(seed >= 1e5)) return { ok: false, msg: 'Capitale iniziale minimo: 100.000 €' };
+    if (a.funds.length + T.filter(live).length >= this.amLim().funds) return { ok: false, msg: 'Hai già raggiunto il numero massimo di prodotti (compresi quelli in preparazione)' };
+    const id = (a.dgid = (a.dgid || 0) + 1), days = this.dgDays(who); T.push({ id, who, wn: p.n, sk: p.sk, b: { kind: b.kind === 'e' ? 'e' : 'm', prod: b.kind === 'e' ? 'etf' : (M.DG_PROD[b.prod] && (b.prod !== 'hdg' && b.prod !== 'peq' || this.st.ext >= 23) ? b.prod : 'fc'), s: b.s, sec: +b.sec || 0, reg: b.reg === undefined ? 2 : +b.reg, cost: M.DG_COST[b.cost] ? b.cost : 'm', tg: M.DG_TG[b.tg] ? b.tg : '', perf: [0, .1, .2].includes(+b.perf) ? +b.perf : 0, seed }, d0: this.w.day, due: this.w.day + days, st: 'work' });
+    this.say(p.n + ' prende in carico il nuovo prodotto: la proposta sarà pronta tra circa ' + days + ' giorni di borsa', 'up'); this.dirty = true; return { ok: true, id, days };
+  };
+  GP.dgRule = function (b, n, wt) {
+    const by = { div: 'div', val: 'val', gro: 'gro', mom: 'mom', vol: 'vol', small: 'small' };
+    switch (b.s) { case 'world': return { u: 'all', n, by: 'cap', wt }; case 'sec': return { u: 'sec', v: b.sec, n, by: 'cap', wt }; case 'reg': return { u: 'reg', v: b.reg, n, by: 'cap', wt };
+      case 'bond': return { cls: 'b', ct: [0, 1, 2, 3], tn: [5, 10] }; case 'cig': return { cls: 'b', corp: 1, hy: 0 }; case 'chy': return { cls: 'b', corp: 1, hy: 1 };
+      case 'bmx': return { mix: [{ w: .7, rule: { cls: 'b', ct: [0, 1, 2, 3, 4], tn: [5, 10] } }, { w: .3, rule: { cls: 'b', corp: 1, hy: 0 } }] }; case 'cmd': return { cls: 'c' };
+      case 'mix': return { mix: [{ w: .6, rule: { u: 'all', n, by: 'cap', wt } }, { w: .4, rule: { cls: 'b', ct: [0, 1, 2, 3], tn: [5, 10] } }] }; default: return { u: 'all', n, by: by[b.s] || 'cap', wt }; }
+  };
+  GP.dgBuild = function (t) {
+    const b = t.b, sd = this.st.seed + 9494, h = k => hu(sd, t.id * 37 + k, 1), q = (t.sk - 1) / 4, eqL = ['world', 'sec', 'reg', 'div', 'val', 'gro', 'mom', 'vol', 'small', 'mix'].includes(b.s);
+    let n = 60, wt = 'cap'; if (eqL) { if (b.kind === 'e') n = t.sk >= 4 ? 100 : 60; else if (t.sk >= 4) n = 50 + Math.round(h(1) * 30); else if (t.sk === 3) n = 30 + Math.round(h(1) * 30); else n = h(1) < .5 ? 15 + Math.round(h(2) * 10) : 150 + Math.round(h(2) * 60); if (t.sk <= 2 && h(3) < .5) wt = 'eq'; if (['small', 'div', 'val', 'gro', 'mom', 'vol'].includes(b.s) && t.sk >= 4) wt = 'sqrt'; }
+    const rg = b.kind === 'e' ? { l: [.08, .2], m: [.2, .4], h: [.4, .7] }[b.cost] : { l: [.6, .9], m: [.9, 1.4], h: [1.4, 1.9] }[b.cost], pos = clp(1 - q + (h(4) - .5) * .3, 0, 1);
+    const ter = Math.round(Math.max(rg[0] + (rg[1] - rg[0]) * pos, this.terMin(b.kind, b.prod, b.kind === 'e' ? 'F' : undefined)) * 100) / 100;
+    const lab = (M.DG_STR.find(x => x[0] === b.s) || [0, 'Fondo'])[1], sub = b.s === 'sec' ? (M.SECT[b.sec] || {}).n : b.s === 'reg' ? (M.REG[b.reg] || {}).n : '', base = (sub ? lab.replace(/^Un /, '') + ' ' + sub : lab).replace(/^Un'/, '').replace('area geografica', '').trim();
+    const house = (this.p.am.name || '').split(/\s+/)[0] || 'Fondo'; let name = (base + (b.kind === 'e' ? ' ETF' : '')).replace(/\s+/g, ' ').trim(); if (name.length > 60) name = name.slice(0, 60);
+    const L = s => s.normalize('NFD').replace(/[^A-Za-z]/g, '').toUpperCase(); const w0 = name.split(' '); let tk0 = (L(w0[0]).slice(0, 3) + (w0[1] ? L(w0[1]).slice(0, 2) : L(house).slice(0, 2))).slice(0, 6), tk = tk0, k = 1; const pend = x => (this.p.am.dgt || []).some(y => y !== t && y.prop && y.prop.tk === x); while (this.tkTaken(tk) || pend(tk) || tk.length < 3) { tk = (tk0 + (k++)).slice(0, 8); if (tk.length < 3) tk = (tk + 'XYZ').slice(0, 3); if (k > 99) break; }
+    const nt = t.sk >= 4 ? 'Proposta curata: costi tra i più bassi della fascia scelta e portafoglio ben rifinito.' : t.sk === 3 ? 'Proposta nella norma: costi a metà fascia, portafoglio standard.' : 'Proposta approssimativa: costi vicini al massimo della fascia' + (eqL && b.kind === 'm' ? (n < 40 ? ' e portafoglio molto concentrato.' : n > 120 ? ' e troppi titoli: rischia di somigliare a un indice.' : '.') : '.') + ' Valuta se rifiutarla o chiedere un altro.';
+    return { kind: b.kind, prod: b.prod, name: name.charAt(0).toUpperCase() + name.slice(1), tk, ter, perf: b.kind === 'm' ? b.perf : 0, seed: b.seed, rule: this.dgRule(b, n, wt), n: eqL ? n : null, wt, tg: b.tg, note: nt };
+  };
+  GP.dgDay = function () {
+    const a = this.p.am, T = a.dgt; if (!T || !T.length) return; const L = this.amRoster();
+    for (const t of T) {
+      if (!live(t)) continue; const p = L[t.who]; if (!p || p.n !== t.wn) { t.st = 'rej'; t.why = 'dipendente sostituito'; this.say('L\'incarico per ' + t.wn + ' è annullato: la persona non è più nel team', 'dn'); continue; }
+      if (t.st === 'work' && this.w.day >= t.due) { t.prop = this.dgBuild(t); t.st = 'ready'; this.say(t.wn + ' ha preparato la proposta: ' + t.prop.name + '. Aprila dal team per approvarla o rifiutarla', 'up'); }
+    }
+    while (T.length > 12) { const i = T.findIndex(t => !live(t)); if (i < 0) break; T.splice(i, 1); }
+  };
+  GP.dgApprove = function (id) {
+    const a = this.p.am, t = this.dgTasks().find(x => x.id === id && x.st === 'ready'); if (!t) return { ok: false, msg: 'Proposta non trovata' }; const P = t.prop;
+    const r = this.createFund({ kind: P.kind, prod: P.prod, name: P.name, tk: P.tk, ter: P.ter, perf: P.perf, seed: P.seed, rule: P.rule }); if (!r.ok) return r;
+    a.fm = a.fm || {}; a.fm[r.gid] = t.who; if (P.tg && a.fd[r.gid]) a.fd[r.gid].tg = P.tg; this.amStaffPenalty(); t.st = 'done'; t.gid = r.gid; this.dirty = true; return { ok: true, gid: r.gid, msg: P.name + ' è stato lanciato: lo segue ' + t.wn };
+  };
+  GP.dgReject = function (id) { const t = this.dgTasks().find(x => x.id === id && live(x)); if (!t) return { ok: false, msg: 'Incarico non trovato' }; t.st = 'rej'; t.why = 'rifiutata'; this.dirty = true; return { ok: true, msg: 'Proposta rifiutata: ' + t.wn + ' è di nuovo libero' }; };
 })();
 
 /* ============ Mercato Vivo — interfaccia (parte A: base, mercato, scheda titolo) ============ */
@@ -8946,6 +9128,7 @@ function openFund(gid) {
     if (G.w.refV) { M.refV = G.w.refV; M.refV64 = G.w.refV64; }
     if (f.repl) { const T = G.w.trackErr(f), nm = { F: 'Replica fisica completa', C: 'Replica fisica a campione', S: 'Replica sintetica (swap)' }[f.repl], ix = G.w.A[f.tix], bk = f.repl === 'S' && f.cp >= 0 ? G.w.A[f.cp] : null; h += `<h3>Replica dell'indice</h3><div class="card"><b>${nm}</b> · ${esc(ix ? ix.name : '')}<div class="grid3" style="margin-top:6px"><div class="kv"><small>Tracking error</small><b class="num">${T ? (T.te * 100).toFixed(2) + '%' : 'n.d.'}</b></div><div class="kv"><small>Diff. vs indice</small><b class="num">${T ? (T.diff >= 0 ? '+' : '') + (T.diff * 100).toFixed(2) + '%' : 'n.d.'}</b></div><div class="kv"><small>Titoli</small><b class="num">${f.repl === 'S' ? 'swap' : f.mem.length}</b></div></div>${bk ? '<div class="note">Controparte: <b>' + esc(bk.name) + '</b>' + (f.cpHit ? ' · la precedente è fallita: perdita ' + (f.cpLoss * 100).toFixed(0) + '%' : '') + '</div>' : ''}<div class="note">Il tracking error entra nelle stelle del prodotto.</div></div>`; }
     { const rl = f._rv !== undefined ? M.riskOf(f._rv) : null, T = f.riskT; h += `<h3>Rischio e rating</h3><div class="card"><div class="grid3">${kvh('Rischio dichiarato', T === undefined ? '—' : T + '%')}${kvh('Rischio reale (1 anno)', rl === null ? 'n.d.' : rl + '%')}${kvh('Effetto sulle stelle', T === undefined || rl === null ? 'nessuno' : (f._pen > 0.01 ? '−' + F.n2(f._pen) : 'coerente'), f._pen > .01 ? 'dn' : 'up')}</div><div class="note">${T === undefined ? 'Non hai dichiarato un rischio obiettivo: scegline uno con i profili o il cursore «Rischio» quando modifichi la composizione.' : 'Le stelle confrontano il rendimento per unità di rischio con i fondi simili. Se il rischio reale (media tra 3 mesi e 1 anno) supera di oltre 35 punti quello dichiarato (o ne resta sotto di oltre 45), il rating perde punti: la coerenza col profilo promesso ai clienti conta.'}</div></div>`; }
+    h += typeof dgFundHtml === 'function' ? dgFundHtml(gid) : '';
     h += `<h3>Composizione</h3>`;
     if (S.edit) { h += `<div class="card" style="padding:4px 12px">${wEditorHtml(wCtx(S, 'edit', 'cash'))}</div><div class="row" style="gap:8px"><button class="btn ghost sm" data-addh>+ Aggiungi titoli</button><button class="btn ghost sm" data-eqe>Pesi uguali</button></div><div class="row" style="gap:8px;margin-top:8px"><button class="btn ac sm" data-savew>Applica</button><button class="btn ghost sm" data-cancelw>Annulla</button></div><div class="note">Ribilanciare costa circa 0,06% del valore per ogni 100% di movimento.</div><div id="m"></div>`; }
     else { const idx = f.mem.map((m, i) => i).sort((x, y) => f.w[y] - f.w[x]), rowF = i => `<button class="li" data-asset="${f.mem[i]}"><div class="t"><b>${esc(w.A[f.mem[i]].name)}</b></div><div class="p num">${F.pc(f.w[i], 1)}</div></button>`; h += `<div class="card list" style="padding:2px 12px">${idx.slice(0, 12).map(rowF).join('')}${idx.length > 12 ? `<details><summary style="padding:10px 0;cursor:pointer"><b>Altri ${idx.length - 12} titoli</b> · ${F.pc(idx.slice(12).reduce((q, i) => q + f.w[i], 0), 1)} — tocca per vederli tutti</summary>${idx.slice(12).map(rowF).join('')}</details>` : ''}${f.cashW > .001 ? `<div class="li"><div class="t"><b>Liquidità</b></div><div class="p num">${F.pc(f.cashW, 1)}</div></div>` : ''}</div>${f.blk && f.owner === 'player' && !f.orph ? '<button class="btn ac blk sm" data-editblk>⚖ Modifica i blocchi</button> ' : ''}${'<button class="btn ghost blk sm" data-editw>Modifica la composizione a mano</button>'}${f.kind === 'e' && !f.manual ? '<div class="note">Finché non la modifichi, l\'ETF segue la sua regola e si ribilancia ogni trimestre. Dopo una modifica manuale la gestisci tu.</div>' : f.manual ? '<div class="note">Composizione gestita a mano: non si ribilancia da sola.</div>' : ''}`; }
@@ -10616,7 +10799,7 @@ function amRankCard(onBoard) {
 }
 function viewAMBoard() {
   const a = G.p.am, b = G.amBoard(), me = b.find(x => x.me); ui.amv = ui.amv || 'all'; ui.amn = ui.amn || 'all'; ui.amp = ui.amp || 0;
-  const TY = [['all', 'Tutti'], ...Object.keys(M.AMRT).map(k => [k, { bou: 'Boutique', sgr: 'SGR', big: 'Grandi gruppi', pas: 'Case di ETF', alt: 'Specialisti' }[k]])];
+  const TY = [['all', 'Tutti'], ...Object.keys(M.AMRT).map(k => [k, { bou: 'Boutique', sgr: 'SGR', big: 'Grandi gruppi', pas: 'Case di ETF', alt: 'Specialisti', ban: 'Banche', ass: 'Assicurazioni', prev: 'Fondi pensione' }[k]])];
   const L = b.filter(r => (ui.amv === 'all' || r.me || r.t === ui.amv) && (ui.amn === 'all' || r.me || (ui.amn === 'IT' ? r.nat === 'IT' : r.nat !== 'IT'))), per = 25, np = Math.max(1, Math.ceil(L.length / per)); ui.amp = Math.min(ui.amp, np - 1); const page = L.slice(ui.amp * per, ui.amp * per + per);
   let h = G.st.role === 'gestore' ? '' : `<button class="btn ghost blk" style="margin-bottom:8px" data-am2="back">‹ Torna alla sfida</button>`; h += amRankCard(true);
   h += `<h3>La concorrenza</h3><div class="note" style="margin-top:0">Oltre duecento società di gestione italiane e straniere — boutique, SGR, grandi gruppi, case di ETF e specialisti — lavorano sul tuo stesso mercato. Seguono il vero andamento dei mercati del gioco: crolli, rialzi e crisi le colpiscono come te. Se i tuoi fondi deludono, gli investitori vanno da loro.</div>`;
@@ -10633,6 +10816,7 @@ function openAMRival(id) {
     const sc = R.sc !== undefined ? R.sc : G.amRivScore(R), rk = G.amBoard().findIndex(x => x.id === id) + 1, str = [], wk = [];
     if (R.sk > .72) str.push('ottimi gestori'); if (R.sk < .5) wk.push('competenza limitata'); if (R.eth > .8) str.push('fama di correttezza'); if (R.eth < .5) wk.push('rischio di multe per vendite scorrette'); if (R.ch > .75) str.push('grande capacità di raccolta'); if (R.fee < .3) str.push('commissioni minime'); if (R.fee > 1.6) wk.push('commissioni alte'); if (R.aum > 1e10) str.push('forza di un grande marchio');
     let h = `<div class="card acc"><span class="tag">${M.AMRT[R.t]}</span><span class="tag">${R.natn || 'Italia'}</span><span class="tag">${M.AST[R.st]}</span><div class="row" style="margin-top:8px"><span class="sp mut">Rating della società</span>${stars(G.amRating(id))}</div>${(() => { const I = G.issuers().find(x => x.id === id), sp = I && I.spec ? I.spec.map(k => M.FAM[k] ? M.FAM[k].lab : k) : []; return sp.length ? '<div class="note" style="margin:6px 0 0"><b>Specializzazioni:</b> ' + sp.join(', ') + '</div>' : ''; })()}<div class="note" style="margin:6px 0 0">${R.nf} prodotti · commissione media ${R.fee.toFixed(2).replace('.', ',')}%</div></div>`;
+    h += G.entLine ? G.entLine(id) : '';
     h += `<div class="card"><div class="row"><div class="sp"><small class="mut">POSIZIONE</small><div class="big">${rk}°</div></div><div style="text-align:center"><small class="mut">PATRIMONIO</small><div class="big" style="white-space:nowrap">${F.big(R.aum)}</div></div><div style="text-align:right"><small class="mut">PUNTEGGIO</small><div class="big">${amNum(sc)}</div></div></div><div id="ch-am" style="margin-top:10px"></div></div>`;
     h += `<div class="card"><div class="grid2">${kvh('Reputazione', Math.round(R.rep))}${kvh('Soddisfazione investitori', Math.round(R.sat))}${kvh('Rendimento 12 mesi', R.perf === undefined ? '—' : F.pct(R.perf, 1), R.perf === undefined ? '' : cl(R.perf))}${kvh('Contro il suo mercato', R.rel === undefined ? '—' : F.pct(R.rel, 1), R.rel === undefined ? '' : cl(R.rel))}</div></div>`;
     h += `<div class="card"><div class="note" style="margin:0">${str.length ? '<b class="up">Punti di forza:</b> ' + str.join(', ') + '.<br>' : ''}${wk.length ? '<b class="dn">Punti deboli:</b> ' + wk.join(', ') + '.' : ''}${!str.length && !wk.length ? 'Un concorrente nella media.' : ''}</div></div>`;
@@ -10675,7 +10859,7 @@ function openAMSold() {
 function amIssuerRow(g) {
   if (!G || !G.issuerOf) return ''; const fn = G.w.fundMap[g]; if (!fn || fn.kind === 'i') return ''; const R = G.issuerOf(g); if (!R) return '';
   const a = G.p.am, rv = a && a.riv && !R.me ? a.riv.find(x => x.id === R.id) : null, rt = G.issRating(R);
-  return `<div class="note" style="margin:6px 0">Emesso da <b>${esc(R.n)}</b>${R.natn ? ' · ' + esc(R.natn) : ''}${R.t && R.t !== 'me' ? ' · ' + M.AMRT[R.t] : ''}${rt ? ' · ' + stars(rt) : ''}${R.me ? '' : ` <button class="chip" data-iss="${R.id}" style="margin-left:6px">Società</button>`}${(() => { const A = G.rivFundAum && G.st.ext >= 24 ? G.rivFundAum(g) : null; return A ? `<br><small class="mut">Patrimonio stimato del fondo: <b>${M.f.big(A.aum)}</b> · ${Math.round(A.share * 100)}% di ${M.f.big(A.tot)} gestiti dalla società</small>` : ''; })()}</div>${fn.prod && M.PROD[fn.prod] && fn.prod !== 'fc' && fn.prod !== 'etf' ? `<div class="note" style="margin:0 0 6px"><b>${M.PROD[fn.prod]}</b>: si acquista come un fondo, ma l'emittente è ${esc(M.ISST[R.t] ? M.ISST[R.t].toLowerCase() : 'una società')}.</div>` : ''}`;
+  return `<div class="note" style="margin:6px 0">Emesso da <b>${esc(R.n)}</b>${R.natn ? ' · ' + esc(R.natn) : ''}${R.t && R.t !== 'me' ? ' · ' + M.AMRT[R.t] : ''}${rt ? ' · ' + stars(rt) : ''}${R.me ? '' : ` <button class="chip" data-iss="${R.id}" style="margin-left:6px">Società</button>`}${(() => { const A = G.rivFundAum && G.st.ext >= 24 ? G.rivFundAum(g) : null; return A ? `<br><small class="mut">Patrimonio ${A.sim ? 'del fondo' : 'stimato del fondo'}: <b>${M.f.big(A.aum)}</b> · ${A.share >= .01 ? Math.round(A.share * 100) : (A.share * 100).toFixed(1).replace('.', ',')}% di ${M.f.big(A.tot)} gestiti dalla società${A.sim ? ' · flussi netti ~12 mesi: <b class="' + (A.flow >= 0 ? 'up' : 'dn') + '">' + (A.flow >= 0 ? '+' : '−') + M.f.big(Math.abs(A.flow)) + '</b>' : ''}</small>` : ''; })()}</div>${fn.prod && M.PROD[fn.prod] && fn.prod !== 'fc' && fn.prod !== 'etf' ? `<div class="note" style="margin:0 0 6px"><b>${M.PROD[fn.prod]}</b>: si acquista come un fondo, ma l'emittente è ${esc(M.ISST[R.t] ? M.ISST[R.t].toLowerCase() : 'una società')}.</div>` : ''}`;
 }
 function amProdList(id, lim) {
   if (!G.issuerFunds) return ''; const L = G.issuerFunds(id); if (!L.length) return ''; const w = G.w;
@@ -10720,7 +10904,7 @@ function openIssuer(id) {
   openSheet(esc(nm), () => { const ne = fs.filter(f => f.kind === 'e').length, nf = fs.length - ne, avg = fs.length ? fs.reduce((s, f) => s + f.ter, 0) / fs.length : 0, st = fs.length ? fs.reduce((s, f) => s + (f.stars || 3), 0) / fs.length : 0;
     const sp = (R.spec || []).map(k => M.FAM[k] ? M.FAM[k].lab : k);
     let h = `<div class="card acc"><span class="tag">${esc(M.ISST[R.t] || M.AMRT[R.t] || '')}</span><span class="tag">${esc(R.natn || 'Italia')}</span><div class="row" style="margin-top:8px"><span class="sp mut">Rating della società</span>${stars(rt)}</div>${sp.length ? `<div class="note" style="margin:8px 0 0"><b>Specializzazioni:</b> ${sp.map(esc).join(', ')}</div>` : ''}</div>`;
-    h += `<div class="card"><div class="grid3">${kvh('Prodotti', fs.length)}${kvh('ETF', ne)}${kvh('Fondi', nf)}${kvh('Costo medio', fs.length ? F.n2(avg) + '%' : '-')}${kvh('Stelle medie', fs.length ? F.n2(st).replace('.', ',') : '-')}</div></div>`;
+    h += G.entLine ? G.entLine(id) : ''; h += `<div class="card"><div class="grid3">${kvh('Prodotti', fs.length)}${kvh('ETF', ne)}${kvh('Fondi', nf)}${kvh('Costo medio', fs.length ? F.n2(avg) + '%' : '-')}${kvh('Stelle medie', fs.length ? F.n2(st).replace('.', ',') : '-')}</div></div>`;
     return h + amProdList(id, 40);
   });
 }
@@ -11134,7 +11318,7 @@ function dlAct(t) {
 
 function amRosterHtml(a) {
   const L = G.amRoster(), st = n => '<span class="stars">' + '★'.repeat(n) + '☆'.repeat(5 - n) + '</span>'; if (!L.length) return '';
-  return `<h3>Il tuo team</h3><div class="card"><div class="note" style="margin:0 0 6px">Qualità media ${F.n2(G.amStaffQ())}/5: sopra 3 aiuta il punteggio della società, sotto lo abbassa. Gli stipendi pesano sui costi mensili.</div>${L.map((p, i) => `<div class="row" style="padding:4px 0;gap:4px"><div class="sp"><b>${esc(p.n)}</b> ${st(p.sk)}<div class="note" style="margin:0">${p.role} · ${p.age} anni · ${F.eur(G.amPay(p))}/mese</div></div><button class="btn ghost sm" data-amr="sal|${i}|-0.05">−5%</button><button class="btn ghost sm" data-amr="sal|${i}|0.05">+5%</button><button class="btn ghost sm" data-amr="swap|${i}">Sostituisci</button></div>`).join('')}</div>`;
+  return `<h3>Il tuo team</h3><div class="card"><div class="note" style="margin:0 0 6px">Qualità media ${F.n2(G.amStaffQ())}/5: sopra 3 aiuta il punteggio della società, sotto lo abbassa. Gli stipendi pesano sui costi mensili.</div>${L.map((p, i) => `<div class="row" style="padding:4px 0;gap:4px"><div class="sp"><b>${esc(p.n)}</b> ${st(p.sk)}<div class="note" style="margin:0">${p.role} · ${p.age} anni · ${F.eur(G.amPay(p))}/mese</div></div><button class="btn ghost sm" data-amr="sal|${i}|-0.05">−5%</button><button class="btn ghost sm" data-amr="sal|${i}|0.05">+5%</button><button class="btn ghost sm" data-amr="swap|${i}">Sostituisci</button></div>`).join('')}</div>` + (typeof dgTasksHtml === 'function' ? dgTasksHtml() : '');
 }
 function amrAct(t) { const [k, i, s] = t.dataset.amr.split('|'); const r = k === 'sal' ? G.amSal(+i, +s) : G.amSwap(+i); if (r.msg) toast(r.msg, !r.ok); refresh(true); }
 
@@ -11143,6 +11327,58 @@ function dlSpark(h) {
   const pt = k => h.map((x, i) => (i / (n - 1) * W).toFixed(1) + ',' + (H - 3 - (x[k] - lo) / sp * (H - 6)).toFixed(1)).join(' ');
   return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:${H}px;display:block;margin:4px 0"><polyline points="${pt(2)}" fill="none" stroke="currentColor" stroke-opacity=".35" stroke-width="1.5" stroke-dasharray="3 3"/><polyline points="${pt(1)}" fill="none" stroke="var(--ac,#2a7)" stroke-width="2"/></svg><div class="note" style="margin:0 0 4px">Linea piena: il fondo · tratteggiata: il benchmark</div>`;
 }
+
+/* ============ Mercato Vivo — deleghe al team: incarichi, proposte, gestore e pubblico di ogni fondo (ext 26) ============ */
+function dgStars(n) { return '<span class="stars">' + '★'.repeat(n) + '☆'.repeat(5 - n) + '</span>'; }
+function dgTasksHtml() {
+  if (!G.dgOn || !G.dgOn()) return ''; const a = G.p.am, L = G.amRoster(); if (!L.length) return ''; const T = G.dgTasks(), busy = {}; for (const t of T) if (t.st === 'work' || t.st === 'ready') busy[t.who] = t;
+  let h = `<h3>Incarichi al team</h3><div class="card"><div class="note" style="margin:0 0 6px">Dai le direttive a un dipendente: prepara lui il nuovo prodotto e tu approvi o rifiuti. Più è bravo, più è veloce e più la proposta è curata.</div>`;
+  h += L.map((p, i) => `<button class="li" data-dg="new|${i}" ${busy[i] ? 'disabled style="opacity:.55"' : ''}><div class="t"><b>${esc(p.n)}</b> ${dgStars(p.sk)}<div class="note" style="margin:0">${p.role} · ${busy[i] ? (busy[i].st === 'ready' ? 'proposta pronta' : 'sta lavorando a un incarico') : 'libero: tocca per dare un incarico'}</div></div></button>`).join('');
+  h += '</div>';
+  const ready = T.filter(t => t.st === 'ready'), work = T.filter(t => t.st === 'work');
+  for (const t of ready) { const P = t.prop; h += `<div class="card acc"><div class="row"><div class="sp"><b>${esc(P.name)}</b> <span class="mut">(${esc(P.tk)})</span><div class="note" style="margin:0">Proposta di ${esc(t.wn)} ${dgStars(t.sk)}</div></div></div><div class="grid3" style="margin-top:8px">${kvh('Prodotto', P.kind === 'e' ? 'ETF' : M.DG_PROD[P.prod])}${kvh('Costo annuo', F.n2(P.ter) + '%')}${kvh('Capitale', F.big(P.seed))}${P.perf ? kvh('Commissione perf.', Math.round(P.perf * 100) + '%') : ''}${P.n ? kvh('Titoli', P.n) : ''}${P.tg ? kvh('Pubblico', M.DG_TG[P.tg]) : ''}</div><div class="note">${esc(P.note)}</div><div class="row" style="gap:8px"><button class="btn ac sm" data-dg="ok|${t.id}">Approva e lancia</button><button class="btn ghost sm" data-dg="no|${t.id}">Rifiuta</button></div></div>`; }
+  for (const t of work) { const left = Math.max(0, t.due - G.w.day), lab = (M.DG_STR.find(x => x[0] === t.b.s) || [0, ''])[1]; h += `<div class="card"><div class="row"><div class="sp"><b>${esc(t.wn)}</b> prepara: ${t.b.kind === 'e' ? 'ETF' : M.DG_PROD[t.b.prod]} · ${esc(lab)}<div class="note" style="margin:0">Pronto tra circa ${left} giorni di borsa</div></div><button class="btn ghost sm" data-dg="no|${t.id}">Annulla</button></div></div>`; }
+  return h;
+}
+function dgFundHtml(g) {
+  if (!G.dgOn || !G.dgOn()) return ''; const a = G.p.am, d = a.fd[g], f = G.w.fundMap[g]; if (!d || !f) return ''; const L = G.amRoster(), i = G.dgMgrOf(g), p = L[i], load = G.dgLoad(), ef = G.dgEffect(g), sg = x => (x >= 0 ? '+' : '−') + Math.abs(x).toFixed(1).replace('.', ',');
+  let h = `<h3>Gestore e pubblico</h3><div class="card">`;
+  if (f.kind === 'm') h += `<div class="note" style="margin:0 0 6px">Gestore: <b>${p ? esc(p.n) : 'nessuno'}</b> ${p ? dgStars(p.sk) + ' · ' + p.role : ''}<br>Effetto sul rendimento: <b class="${ef >= 0 ? 'up' : 'dn'}">${sg(ef)} punti l'anno</b>${p && (load[i] || 0) > M.DG_CAP ? ' <span class="dn">(ha troppi fondi: ne segue ' + load[i] + ', oltre ' + M.DG_CAP + ')</span>' : ''}</div><div class="chips" style="flex-wrap:wrap;overflow:visible">${L.map((q, j) => `<button class="chip ${j === i ? 'on' : ''}" data-dg="mgr|${g}|${j}">${esc(q.n.split(' ')[0])} ${q.sk}★ · ${load[j] || 0}</button>`).join('')}</div>`;
+  else h += `<div class="note" style="margin:0 0 6px">Gli ETF si gestiscono da soli: il gestore conta per i fondi attivi.</div>`;
+  const fit = d.tg ? G.dgFit(g, d.tg) : 1;
+  h += `<div class="note" style="margin:10px 0 4px">Pubblico di riferimento${d.tg ? ': <b class="' + (fit >= 1 ? 'up' : 'dn') + '">' + (fit >= 1 ? '+' : '−') + Math.abs(Math.round((fit - 1) * 100)) + '% di raccolta</b> per come si adatta al prodotto' : ' non scelto'}</div><div class="chips" style="flex-wrap:wrap;overflow:visible"><button class="chip ${!d.tg ? 'on' : ''}" data-dg="tg|${g}|">Nessuno</button>${Object.keys(M.DG_TG).map(k => `<button class="chip ${d.tg === k ? 'on' : ''}" data-dg="tg|${g}|${k}">${M.DG_TG[k]}</button>`).join('')}</div></div>`;
+  return h;
+}
+function openDgBrief(who) {
+  const a = G.p.am, L = G.amRoster(), p = L[who]; if (!p) return; const T = G.dgTasks(); if (T.some(t => t.who === who && (t.st === 'work' || t.st === 'ready'))) { toast(p.n + ' ha già un incarico in corso', true); return; }
+  const S = { kind: 'm', prod: 'fc', s: 'world', sec: 0, reg: 2, cost: 'm', tg: 'ind', perf: 0, seed: Math.max(1e5, Math.min(200000, Math.floor((a.cash - 40000) / 10000) * 10000)) };
+  const chip = (f, v, n, on) => `<button class="chip ${on ? 'on' : ''}" data-dgb="${f}:${v}" style="margin:0 4px 6px 0">${esc(n)}</button>`;
+  const sh = openSheet('Incarico a ' + esc(p.n), sh => {
+    let h = `<div class="note">${esc(p.n)} ${dgStars(p.sk)} (${p.role}) prepara la proposta in circa <b>${G.dgDays(who)} giorni di borsa</b>. Poi decidi tu se lanciarla.</div>`;
+    h += `<label class="f">Che cosa deve creare</label><div class="chips" style="flex-wrap:wrap;overflow:visible">${chip('kind', 'e', 'ETF indicizzato', S.kind === 'e')}${chip('kind', 'm', 'Fondo attivo', S.kind === 'm')}</div>`;
+    if (S.kind === 'm') h += `<label class="f">Tipo di prodotto</label><div>${Object.keys(M.DG_PROD).filter(k => (k !== 'hdg' && k !== 'peq') || G.st.ext >= 23).map(k => chip('prod', k, M.DG_PROD[k], S.prod === k)).join('')}</div>`;
+    h += `<label class="f">Strategia</label><div>${M.DG_STR.map(([k, n]) => chip('s', k, n, S.s === k)).join('')}</div>`;
+    if (S.s === 'sec') h += `<label class="f">Settore</label><div>${M.SECT.map((x, i) => chip('sec', i, x.n, S.sec === i)).join('')}</div>`;
+    if (S.s === 'reg') h += `<label class="f">Area</label><div>${M.REG.map((x, i) => chip('reg', i, x.n, S.reg === i)).join('')}</div>`;
+    const rg = S.kind === 'e' ? { l: '0,08-0,20%', m: '0,20-0,40%', h: '0,40-0,70%' } : { l: '0,6-0,9%', m: '0,9-1,4%', h: '1,4-1,9%' };
+    h += `<label class="f">Costo per il cliente</label><div class="chips" style="flex-wrap:wrap;overflow:visible">${Object.keys(M.DG_COST).map(k => chip('cost', k, M.DG_COST[k] + ' (' + rg[k] + ')', S.cost === k)).join('')}</div>`;
+    if (S.kind === 'm') h += `<label class="f">Commissione di performance</label><div>${[[0, 'Nessuna'], [.1, '10%'], [.2, '20%']].map(([v, n]) => chip('perf', v, n, S.perf === v)).join('')}</div>`;
+    h += `<label class="f">A chi è rivolto</label><div>${chip('tg', '', 'Nessuno', !S.tg)}${Object.keys(M.DG_TG).map(k => chip('tg', k, M.DG_TG[k], S.tg === k)).join('')}</div>`;
+    h += `<label class="f">Capitale iniziale (€)</label><input class="inp" id="dgseed" inputmode="numeric" value="${S.seed}"><div id="m"></div><button class="btn ac blk" id="dgo" style="margin-top:10px">Affida l'incarico</button>`;
+    return h;
+  });
+  sh.onAct = t => {
+    const keep = () => { const e = $('#dgseed', sh.body); if (e) S.seed = pnum(e.value); };
+    if (t.dataset.dgb !== undefined) { keep(); const [f, v] = t.dataset.dgb.split(':'); if (f === 'kind') { S.kind = v; if (v === 'e') S.prod = 'etf'; else if (S.prod === 'etf') S.prod = 'fc'; } else if (f === 'perf') S.perf = +v; else if (f === 'sec' || f === 'reg') S[f] = +v; else S[f] = v; sh.render(); return true; }
+    if (t.id === 'dgo') { keep(); const r = G.dgNew(who, S); if (!r.ok) { $('#m', sh.body).innerHTML = `<div class="msg">${esc(r.msg)}</div>`; return true; } toast(p.n + ' si mette al lavoro: pronto tra circa ' + r.days + ' giorni', false); sh.close(); refresh(true); return true; }
+    return false;
+  };
+}
+document.addEventListener('click', e => {
+  const t = e.target && e.target.closest ? e.target.closest('[data-dg]') : null; if (!t || !G) return; e.preventDefault(); e.stopPropagation(); const [k, x, y] = t.dataset.dg.split('|'); let r;
+  if (k === 'new') { openDgBrief(+x); return; } if (k === 'ok') r = G.dgApprove(+x); else if (k === 'no') r = G.dgReject(+x); else if (k === 'mgr') r = G.dgSetMgr(+x, +y); else if (k === 'tg') r = G.dgSetTarget(+x, y || null);
+  if (r && r.msg) toast(r.msg, !r.ok); refresh(true); const ts = topSheet(); if (ts) ts.render();
+}, true);
 
 /* ============ Mercato Vivo — interfaccia M&A, controllate al 100%, Holding ============ */
 const mnB = (a, label, x, y, cls) => `<button class="btn ${cls || 'ghost'} sm" data-mn="${a}"${x !== undefined ? ` data-a="${x}"` : ''}${y !== undefined ? ` data-b="${y}"` : ''}>${label}</button>`;
