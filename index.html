@@ -291,7 +291,7 @@ M.CT = [
   { cur: 'EUR', n: 'Germania', bn: 'Bund', tkc: 'BUN', off: -.25, base: 0, vol: .5, tn: [2, 5, 10, 30] },
   { cur: 'EUR', n: 'Francia', bn: 'OAT', tkc: 'OAT', off: -.10, base: .45, vol: .7, tn: [2, 5, 10, 30] },
   { cur: 'EUR', n: 'Spagna', bn: 'Bonos', tkc: 'BON', off: .05, base: .85, vol: .9, tn: [2, 5, 10, 30] },
-  { cur: 'USD', n: 'USA', bn: 'Treasury', tkc: 'UST', off: .55, base: .25, vol: .8, tn: [2, 5, 10, 30] },
+  { cur: 'USD', n: 'Stati Uniti', bn: 'Treasury', tkc: 'UST', off: .55, base: .25, vol: .8, tn: [2, 5, 10, 30] },
   { cur: 'GBP', n: 'Regno Unito', bn: 'Gilt', tkc: 'GLT', off: .35, base: .45, vol: .9, tn: [2, 5, 10, 30] },
   { cur: 'EUR', n: 'Grecia', bn: 'Bond ellenici', tkc: 'GRE', off: .20, base: 2.3, vol: 1.5, tn: [2, 5, 10] },
   { cur: 'TRY', n: 'Turchia', bn: 'Bond turchi', tkc: 'TUR', off: 6.0, base: 4.5, vol: 2.2, tn: [2, 5, 10] },
@@ -407,7 +407,7 @@ M.XIX = [
 ];
 // valute: k, nome, simbolo, valore iniziale in euro di 1 unità, unità mostrata nelle quotazioni, volatilità annua %, sensibilità al rischio (>0 si indebolisce nei crolli), deriva annua % (potere d'acquisto), ancoraggio
 M.CUR = [
-  { k: 'USD', n: 'Dollaro USA', s: '$', f0: .92, u: 1, vol: 7, rb: -.10, dr: 0 },
+  { k: 'USD', n: 'Dollaro statunitense', s: '$', f0: .92, u: 1, vol: 7, rb: -.10, dr: 0 },
   { k: 'GBP', n: 'Sterlina britannica', s: '£', f0: 1.17, u: 1, vol: 7.5, rb: .08, dr: 0 },
   { k: 'CHF', n: 'Franco svizzero', s: 'CHF ', f0: 1.04, u: 1, vol: 6, rb: -.22, dr: .8 },
   { k: 'JPY', n: 'Yen giapponese', s: '¥', f0: .0062, u: 100, vol: 9.5, rb: -.25, dr: -1 },
@@ -1192,7 +1192,7 @@ W.initFunds = function () {
     ['Bassa Volatilità 100', 'LOWV100', .30, { u: 'all', n: 100, by: 'vol', wt: 'eq' }, 'Titoli meno volatili'],
     ['Small Cap 300', 'SMALL300', .40, { u: 'all', n: 300, by: 'small', wt: 'eq' }, 'Le società più piccole'],
     ['Governativi Euro 5-10A', 'BONDEU', .15, bondEU, 'Titoli di Stato di Italia, Germania, Francia, Spagna'],
-    ['Treasury USA', 'TRSUSA', .12, { cls: 'b', ct: [4] }, 'Titoli di Stato USA'],
+    ['Treasury Stati Uniti', 'TRSUSA', .12, { cls: 'b', ct: [4] }, 'Titoli di Stato statunitensi'],
     ['Governativi Breve 2A', 'BOND2Y', .10, { cls: 'b', ct: [0, 1, 2, 3, 4, 5], tn: [2] }, 'Scadenze brevi, rischio tassi ridotto'],
     ['Governativi Lungo 30A', 'BOND30', .15, { cls: 'b', ct: [0, 1, 2, 3, 4, 5], tn: [30] }, 'Scadenze lunghissime: molto sensibili ai tassi'],
     ['Alto Rendimento Emergenti', 'HYBOND', .50, { cls: 'b', ct: [6, 7] }, 'Bond Grecia e Turchia: rendimenti alti, rischio alto'],
@@ -1225,7 +1225,7 @@ W.initFunds = function () {
       ['Governativi Euro 10-30 Anni', 'BND1030', .15, { cls: 'b', ct: EU, tn: [10, 30] }, 'Titoli di Stato euro a lunga scadenza: molto sensibili ai tassi'],
       ['BTP Italia', 'BTPIT', .15, { cls: 'b', ct: [0] }, 'Solo titoli di Stato italiani'], ['Bund Germania', 'BUNDDE', .12, { cls: 'b', ct: [1] }, 'Solo titoli di Stato tedeschi'],
       ['OAT Francia', 'OATFR', .12, { cls: 'b', ct: [2] }, 'Solo titoli di Stato francesi'], ['Bonos Spagna', 'BONES', .15, { cls: 'b', ct: [3] }, 'Solo titoli di Stato spagnoli'],
-      ['Treasury USA Breve', 'TRS13', .10, { cls: 'b', ct: [4], tn: [1, 2] }, 'Titoli di Stato USA fino a 3 anni'], ['Treasury USA Lungo', 'TRS20', .15, { cls: 'b', ct: [4], tn: [10, 30] }, 'Titoli di Stato USA a lunga scadenza'],
+      ['Treasury Stati Uniti Breve', 'TRS13', .10, { cls: 'b', ct: [4], tn: [1, 2] }, 'Titoli di Stato statunitensi fino a 3 anni'], ['Treasury Stati Uniti Lungo', 'TRS20', .15, { cls: 'b', ct: [4], tn: [10, 30] }, 'Titoli di Stato statunitensi a lunga scadenza'],
       ['Gilt Regno Unito', 'GILTUK', .15, { cls: 'b', ct: [5] }, 'Titoli di Stato britannici'], ['Governativi Canada', 'CANGOV', .15, { cls: 'b', ct: [9] }, 'Titoli di Stato canadesi'],
       ['Governativi Svizzera', 'CHGOV', .15, { cls: 'b', ct: [10] }, 'Titoli di Stato svizzeri: rifugio e rendimenti bassi'], ['Governativi Australia', 'AUGOV', .18, { cls: 'b', ct: [11] }, 'Titoli di Stato australiani'],
       ['Governativi Mondo', 'GOVWLD', .20, { cls: 'b', ct: WG }, 'Panier di titoli di Stato dei paesi sviluppati'],
@@ -1271,7 +1271,7 @@ W.initFunds = function () {
       ['Emergenti Small Cap', 'SCEM100', .55, REG(100, 4, 'small', 'eq'), 'Mercati emergenti: società piccole'], ['Emergenti Quality 50', 'QEM50', .50, REG(50, 4, 'gro', 'eq'), 'Mercati emergenti: utili stabili'],
       ['Emergenti Bassa Volatilità', 'LVEM50', .50, REG(50, 4, 'vol', 'eq'), 'Mercati emergenti: titoli più stabili'], ['Europa Small Cap Valore', 'SVEU100', .45, REG(100, 1, 'val', 'eq'), 'Europa: piccole società a sconto']);
     const gv = { cls: 'b', ct: [0, 1, 2, 3] };
-    Y.push(['Governativi Euro 3-7 Anni', 'BND37', .12, { cls: 'b', ct: [0, 1, 2, 3], tn: [5, 7] }, 'Titoli di Stato euro a media scadenza'], ['Treasury USA Medio', 'TRS57', .12, { cls: 'b', ct: [4], tn: [5, 7] }, 'Titoli di Stato USA a media scadenza'],
+    Y.push(['Governativi Euro 3-7 Anni', 'BND37', .12, { cls: 'b', ct: [0, 1, 2, 3], tn: [5, 7] }, 'Titoli di Stato euro a media scadenza'], ['Treasury Stati Uniti Medio', 'TRS57', .12, { cls: 'b', ct: [4], tn: [5, 7] }, 'Titoli di Stato statunitensi a media scadenza'],
       ['Governativi Mondo Breve', 'GOVW13', .15, { cls: 'b', ct: [0, 1, 2, 3, 4, 5, 8, 9, 10, 11], tn: [2] }, 'Titoli di Stato sviluppati a breve scadenza'], ['Governativi Mondo Lungo', 'GOVW20', .20, { cls: 'b', ct: [0, 1, 2, 3, 4, 5, 8, 9, 10, 11], tn: [10, 30] }, 'Titoli di Stato sviluppati a lunga scadenza'],
       ['Societarie Rating AA', 'CAA', .18, { cls: 'b', corp: 1, hy: 0, rat: ['AA'] }, 'Solo emittenti di qualità altissima'], ['Societarie Rating A', 'CA', .18, { cls: 'b', corp: 1, hy: 0, rat: ['A'] }, 'Emittenti di buona qualità'],
       ['Societarie IG Medio', 'CIG57', .18, { cls: 'b', corp: 1, hy: 0, tn: [5, 7] }, 'Bond aziendali solidi a media scadenza'], ['High Yield BB', 'CHYBB', .40, { cls: 'b', corp: 1, hy: 1, rat: ['BB'] }, 'Alto rendimento, solo emittenti BB'],
@@ -1301,7 +1301,7 @@ W.initFunds = function () {
   }
   { const sv = this.rng, r2 = new M.Rng(this.seed ^ 0x2C9F4E71); this.rng = r2; const EU = [0, 1, 2, 3];
     const corp = { cls: 'b', corp: 1, hy: 0 }, hyr = { cls: 'b', corp: 1, hy: 1 };
-    const S2 = [['Azionario Europa', { u: 'reg', v: 1, n: 40, by: 'cap', tilt: .6 }, 1.7], ['Azionario USA', { u: 'reg', v: 2, n: 40, by: 'cap', tilt: .6 }, 1.6], ['Azionario Giappone', { u: 'ex', ex: [20], n: 30, by: 'cap', tilt: .6 }, 1.8], ['Azionario Asia', { u: 'reg', v: 3, n: 35, by: 'cap', tilt: .6 }, 2.0],
+    const S2 = [['Azionario Europa', { u: 'reg', v: 1, n: 40, by: 'cap', tilt: .6 }, 1.7], ['Azionario Stati Uniti', { u: 'reg', v: 2, n: 40, by: 'cap', tilt: .6 }, 1.6], ['Azionario Giappone', { u: 'ex', ex: [20], n: 30, by: 'cap', tilt: .6 }, 1.8], ['Azionario Asia', { u: 'reg', v: 3, n: 35, by: 'cap', tilt: .6 }, 2.0],
       ['Cina', { u: 'ex', ex: [21, 22, 23], n: 30, by: 'cap', tilt: .6 }, 2.2], ['Qualità Globale', { u: 'all', n: 30, by: 'gro', tilt: .5 }, 1.7], ['Dividendi Europa', { u: 'reg', v: 1, n: 30, by: 'div', tilt: .5 }, 1.5], ['Small Cap Europa', { u: 'reg', v: 1, n: 50, by: 'small', wt: 'eq', tilt: .5 }, 2.0],
       ['Energia', { u: 'sec', v: 3, n: 20, by: 'cap', tilt: .6 }, 1.9], ['Finanza', { u: 'sec', v: 1, n: 25, by: 'cap', tilt: .6 }, 1.8], ['Consumi', { u: 'sec', v: 5, n: 25, by: 'cap', tilt: .6 }, 1.8], ['Industria', { u: 'sec', v: 6, n: 25, by: 'cap', tilt: .6 }, 1.8], ['Immobiliare', { u: 'sec', v: 9, n: 25, by: 'cap', tilt: .6 }, 1.9],
       ['Obbligazionario Corporate', corp, 1.1], ['Obbligazionario High Yield', hyr, 1.5], ['Obbligazionario Breve', { cls: 'b', ct: EU, tn: [2] }, .8], ['Obbligazionario Globale', { cls: 'b', ct: [0, 1, 2, 3, 4, 5, 8, 9, 10, 11] }, 1.0],
@@ -1352,7 +1352,7 @@ W.initFunds = function () {
     D('Societarie Mensile', 'CORMEN', .25, corp, 'Bond aziendali solidi con cedola pagata ogni mese', 12); D('High Yield Mensile', 'HYMEN', .45, hyr, 'Bond ad alto rendimento con pagamento ogni mese', 12);
     D('Governativi Euro Mensile', 'GOVMEN', .15, { cls: 'b', ct: EU }, 'Titoli di Stato euro con pagamento ogni mese', 12);
     D('Governativi Euro 3-7 Anni', 'BND37D', .12, { cls: 'b', ct: EU, tn: [5, 7] }, 'Titoli di Stato euro a media scadenza', 2); D('Governativi Euro 10-30 Anni', 'BND30D', .15, { cls: 'b', ct: EU, tn: [10, 30] }, 'Titoli di Stato euro a lunga scadenza', 2);
-    D('BTP Italia', 'BTPITD', .15, { cls: 'b', ct: [0] }, 'Titoli di Stato italiani', 2); D('Treasury USA', 'TRSUSD', .15, { cls: 'b', ct: [4] }, 'Titoli di Stato USA', 2);
+    D('BTP Italia', 'BTPITD', .15, { cls: 'b', ct: [0] }, 'Titoli di Stato italiani', 2); D('Treasury Stati Uniti', 'TRSUSD', .15, { cls: 'b', ct: [4] }, 'Titoli di Stato statunitensi', 2);
     D('Societarie IG', 'CIGD', .18, corp, 'Bond aziendali solidi', 2); D('Societarie Rating BBB', 'CBBBD', .22, { cls: 'b', corp: 1, hy: 0, rat: ['BBB'] }, 'Emittenti al limite dell\'investment grade', 2);
     D('High Yield', 'CHYD', .40, hyr, 'Bond ad alto rendimento', 2); D('Governativi Mondo', 'GOVWD', .20, { cls: 'b', ct: [0, 1, 2, 3, 4, 5, 8, 9, 10, 11] }, 'Titoli di Stato dei paesi sviluppati', 2);
     D('Bilanciato Reddito 40/60', 'BILR40', .30, { mix: [{ w: .4, rule: dv('all', undefined, 80) }, { w: .6, rule: bondEU }] }, 'Azioni a dividendo e obbligazioni', 4);
@@ -1391,7 +1391,7 @@ W.initFunds = function () {
     P('Immobiliare Mensile', 'IMMMEN', .42, dv('sec', 9, 20), 'Società immobiliari con rendita pagata ogni mese', 12); P('Energia Mensile', 'ENEMEN', .40, dv('sec', 3, 20), 'Petrolio e gas con cedola pagata ogni mese', 12);
     P('Mondo Azionario 200 Mensile', 'MV200M', .18, world, 'Le 200 maggiori società del mondo, proventi ogni mese', 12); P('Nord America 80 Mensile', 'NA80M', .22, { u: 'reg', v: 2, n: 80, by: 'cap' }, 'Le maggiori società nordamericane, proventi ogni mese', 12);
     P('Europa 60 Mensile', 'EU60M', .24, { u: 'reg', v: 1, n: 60, by: 'cap' }, 'Le maggiori società europee, proventi ogni mese', 12);
-    P('Treasury USA Mensile', 'TRSMEN', .18, gov([4]), 'Titoli di Stato USA con cedola ogni mese', 12); P('BTP Italia Mensile', 'BTPMEN', .18, gov([0]), 'Titoli di Stato italiani con cedola ogni mese', 12);
+    P('Treasury Stati Uniti Mensile', 'TRSMEN', .18, gov([4]), 'Titoli di Stato statunitensi con cedola ogni mese', 12); P('BTP Italia Mensile', 'BTPMEN', .18, gov([0]), 'Titoli di Stato italiani con cedola ogni mese', 12);
     P('Governativi Mondo Mensile', 'GWMEN', .22, gov([0, 1, 2, 3, 4, 5, 8, 9, 10, 11]), 'Titoli di Stato dei paesi sviluppati, cedola ogni mese', 12); P('Societarie BBB Mensile', 'CBBBM', .25, { cls: 'b', corp: 1, hy: 0, rat: ['BBB'] }, 'Bond aziendali BBB con cedola ogni mese', 12);
     P('Emergenti Governativi Mensile', 'EMGMEN', .45, gov([23, 24, 25, 26, 27]), 'Titoli di Stato emergenti con cedola ogni mese', 12); P('Euro Core Mensile', 'EUCMEN', .20, gov([1, 16, 17, 19, 18]), 'Titoli di Stato euro solidi con cedola ogni mese', 12);
     P('Bilanciato Reddito 40/60 Mensile', 'BILRM', .32, { mix: [{ w: .4, rule: dv('all', undefined, 80) }, { w: .6, rule: { cls: 'b', ct: [0, 1, 2, 3], tn: [5, 10] } }] }, 'Azioni a dividendo e obbligazioni, pagamento ogni mese', 12);
@@ -1843,7 +1843,7 @@ W.topStocks = function (name, n, fn) {
   return this.cache(name, () => { const a = []; for (let i = 0; i < M.NS; i++) if (this.alive[i]) a.push([i, fn(i)]); a.sort((x, y) => y[1] - x[1]); return a.slice(0, n).map(x => x[0]); });
 };
 
-/* ============ Autorità: Presidente USA, Fed, BCE (agiscono da sole, reagiscono all'economia) ============ */
+/* ============ Autorità: Presidente degli Stati Uniti, Fed, BCE (agiscono da sole, reagiscono all'economia) ============ */
 const GOV_F = ['Harlan', 'Marcus', 'Eleanor', 'Calvin', 'Diane', 'Thomas', 'Natalie', 'Russell', 'Helen', 'Gordon', 'Vivian', 'Walter', 'Franklin', 'Margaret'];
 const GOV_L = ['Whitfield', 'Delaney', 'Brandt', 'Rourke', 'Holloway', 'Garrity', 'Voss', 'Kincaid', 'Marlowe', 'Pryce', 'Ashcroft', 'Sinclair', 'Thornton', 'Calloway'];
 const BCE_F = ['Mathilde', 'Jens', 'Alessandro', 'Pieter', 'Sofia', 'Luis', 'Katarina', 'Étienne', 'Ingrid', 'Matteo'];
@@ -1875,10 +1875,10 @@ W.govStep = function (d) {
       const can = P.terms < 2; const keep = M.clamp(.58 + (g.appr - 47) / 50, .12, .9) * (can ? 1 : .8);
       if (r.u() < keep) { g.elect = can ? { ...P, terms: P.terms + 1, re: 1 } : this.govPres(P.party); } else g.elect = this.govPres(1 - P.party);
       const E = g.elect; const dv = (E.pro - P.pro) * .03 - (E.spend - P.spend) * .01;
-      this.govLog(E.re ? 'Elezioni USA: ' + P.name + ' è rieletto/a (' + PARTIES[P.party] + ')' : 'Elezioni USA: vince ' + E.name + ' (' + PARTIES[E.party] + '), sfidando ' + P.name, dv >= 0 ? 'up' : 'dn', 3);
+      this.govLog(E.re ? 'Elezioni negli Stati Uniti: ' + P.name + ' è rieletto/a (' + PARTIES[P.party] + ')' : 'Elezioni negli Stati Uniti: vince ' + E.name + ' (' + PARTIES[E.party] + '), sfidando ' + P.name, dv >= 0 ? 'up' : 'dn', 3);
       this.govPush('mkt', 0, dv / 3, 3); this.govPush('rr', 2, dv / 6, 6);
     } else if (yr % 4 === 2) {
-      const lost = g.appr < 46 && r.u() < .7; this.govLog('Elezioni di metà mandato USA: ' + (lost ? 'il partito del presidente perde il Congresso, i provvedimenti si bloccano' : 'il presidente mantiene la maggioranza'), lost ? 'dn' : 'up', 3); g.gridlock = lost ? d + 520 : 0; if (lost) this.govPush('mkt', 0, -.0004, 4);
+      const lost = g.appr < 46 && r.u() < .7; this.govLog('Elezioni di metà mandato negli Stati Uniti: ' + (lost ? 'il partito del presidente perde il Congresso, i provvedimenti si bloccano' : 'il presidente mantiene la maggioranza'), lost ? 'dn' : 'up', 3); g.gridlock = lost ? d + 520 : 0; if (lost) this.govPush('mkt', 0, -.0004, 4);
     }
   }
   if (g.elect && dp.m === 1 && dp.d >= 20) { g.pres = g.elect; g.pres.since = d; g.elect = null; g.appr = 52 + r.nc() * 3; this.govLog('Si insedia alla Casa Bianca ' + g.pres.name + ' (' + PARTIES[g.pres.party] + '): ' + (g.pres.prot > .55 ? 'linea dura sul commercio' : g.pres.spend > .55 ? 'agenda di spesa pubblica' : 'linea pragmatica'), 'mid', 3); }
@@ -1895,16 +1895,16 @@ W.govStep = function (d) {
     else if (k === 'fed') { g.press = Math.min(1.5, g.press + .35); this.govLog(nm + ' attacca la Fed: "' + (this.pol > 3 ? 'i tassi sono troppo alti' : 'serve di più per sostenere l\'economia') + '", il dollaro scivola', 'mid', 3); this.fxK[0] -= .002; this.govPush('mkt', 0, .0001, 3); }
     else if (k === 'sanct') { this.govLog(nm + ' impone nuove sanzioni sull\'energia: il petrolio sale', 'dn', 3); this.govPush('cm', 0, .004, 6); this.govPush('sec', 3, .0006, 8); this.govPush('mkt', 0, -.0004, 4); this.infl += .05; }
     else if (k === 'deal') { this.govLog(nm + ' firma un accordo commerciale con ' + tg + ': tregua sui dazi', 'up', 3); this.govPush('mkt', 0, .0004, 6); this.govPush('rr', 4, .0005, 8); this.fxK[0] -= .0015; g.appr += .6; }
-    else { this.govLog('Blocco parziale delle attività del governo USA (shutdown): i mercati diffidano', 'dn', 3); this.govPush('mkt', 0, -.0008, 5); g.appr -= 1; }
+    else { this.govLog('Blocco parziale delle attività del governo degli Stati Uniti (shutdown): i mercati diffidano', 'dn', 3); this.govPush('mkt', 0, -.0008, 5); g.appr -= 1; }
   }
-  // Fed: riunione ogni 42 giorni di mercato, decide in base all'inflazione USA, al ciclo, al presidente della Fed e alle pressioni politiche
+  // Fed: riunione ogni 42 giorni di mercato, decide in base all'inflazione statunitense, al ciclo, al presidente della Fed e alle pressioni politiche
   const F = g.fed; g.usd = .97 * g.usd + .05 * r.nc();
   if (d % 32 === 20) {
     const usInf = this.infl + g.usd, tgt = Math.max(0, 2 + (usInf - 2) + RGc.pol + F.h - .6 * g.press + M.CUR[0].po), cur = this.cb[0], diff = tgt - cur; let st = 0;
     if (diff > .62) st = .5; else if (diff > .3) st = .25; else if (diff < -.62) st = -.5; else if (diff < -.3) st = -.25; if (r.u() < .12) st = 0;
     if (st) { const nb = Math.max(0, cur + st); st = nb - cur; this.cb[0] = nb; this.fxK[0] += .006 * st / .25; this.govPush('mkt', 0, -.004 * st / .25, 1); F.last = st > 0 ? 'rialzo' : 'taglio'; }
     else F.last = 'invariato';
-    this.govLog('Fed (' + F.name + '): tassi ' + (st > 0 ? 'alzati' : st < 0 ? 'tagliati' : 'invariati') + (st ? ' di ' + M.f.n2(Math.abs(st)) + ' punti' : '') + ' al ' + M.f.n2(this.cb[0]) + '%' + (st > 0 && g.press > .5 ? ', nonostante le pressioni del presidente' : st < 0 && g.press > .5 ? ', in linea con le richieste del presidente' : '') + ' · inflazione USA ' + M.f.n1(usInf) + '%', 'mid', 3);
+    this.govLog('Fed (' + F.name + '): tassi ' + (st > 0 ? 'alzati' : st < 0 ? 'tagliati' : 'invariati') + (st ? ' di ' + M.f.n2(Math.abs(st)) + ' punti' : '') + ' al ' + M.f.n2(this.cb[0]) + '%' + (st > 0 && g.press > .5 ? ', nonostante le pressioni del presidente' : st < 0 && g.press > .5 ? ', in linea con le richieste del presidente' : '') + ' · inflazione statunitense ' + M.f.n1(usInf) + '%', 'mid', 3);
     if (r.u() < .02) { const old = F.name; F.name = this.govName(GOV_F, GOV_L); F.h = M.clamp(r.nc() * .3, -.5, .5); F.since = d; this.govLog('Nuovo presidente della Fed: ' + F.name + ' succede a ' + old + ' (' + (F.h > .12 ? 'orientamento da falco' : F.h < -.12 ? 'orientamento da colomba' : 'profilo centrista') + ')', 'mid', 3); }
   }
   // BCE: avviso prima della riunione e cambio del presidente
@@ -1991,7 +1991,7 @@ W.colourNews = function (d) {
   }
   // dati macroeconomici (due volte al mese), con sorpresa legata al ciclo
   if (d % 21 === 3 || d % 21 === 16) {
-    const D = [['occupati non agricoli USA', 'USA'], ['inflazione al consumo USA (CPI)', 'USA'], ['PMI manifatturiero dell\'eurozona', 'EUR'], ['vendite al dettaglio USA', 'USA'], ['produzione industriale tedesca', 'EUR'], ['fiducia dei consumatori USA', 'USA'], ['PIL trimestrale dell\'eurozona', 'EUR'], ['PMI dei servizi USA', 'USA'], ['indice ZEW tedesco', 'EUR'], ['sussidi di disoccupazione USA', 'USA'], ['ordini di beni durevoli USA', 'USA'], ['inflazione dell\'eurozona', 'EUR'], ['indice Ifo sulla fiducia delle imprese', 'EUR'], ['vendite di case USA', 'USA']];
+    const D = [['occupati non agricoli negli Stati Uniti', 'USA'], ['inflazione al consumo negli Stati Uniti (CPI)', 'USA'], ['PMI manifatturiero dell\'eurozona', 'EUR'], ['vendite al dettaglio negli Stati Uniti', 'USA'], ['produzione industriale tedesca', 'EUR'], ['fiducia dei consumatori negli Stati Uniti', 'USA'], ['PIL trimestrale dell\'eurozona', 'EUR'], ['PMI dei servizi negli Stati Uniti', 'USA'], ['indice ZEW tedesco', 'EUR'], ['sussidi di disoccupazione negli Stati Uniti', 'USA'], ['ordini di beni durevoli negli Stati Uniti', 'USA'], ['inflazione dell\'eurozona', 'EUR'], ['indice Ifo sulla fiducia delle imprese', 'EUR'], ['vendite di case negli Stati Uniti', 'USA']];
     const x = p(D), tilt = [.35, -.15, -.7, .3][this.reg], sur = tilt + r.nc() * .9, hot = /CPI|inflazione/.test(x[0]);
     const good = hot ? sur < 0 : sur > 0, mag = Math.abs(sur) > 1.2 ? 'molto ' : '';
     this.addNews('Dati: ' + x[0] + ' ' + mag + (sur > 0 ? 'sopra' : 'sotto') + ' le attese' + (hot ? (sur > 0 ? ': timori su tassi più alti' : ': spazio per tagli dei tassi') : (sur > 0 ? ': economia più solida del previsto' : ': segnali di rallentamento')), good ? 'up' : 'dn', -1, Math.abs(sur) > 1.2 ? 3 : 2);
@@ -2055,7 +2055,7 @@ M.FAM = {
   azr: { lab: 'Azionario per area', P: [['Italia', { u: 'reg', v: 0, n: 30, by: 'cap' }], ['Italia Mid Cap', { u: 'reg', v: 0, n: 40, by: 'small' }], ['Europa', { u: 'reg', v: 1, n: 60, by: 'cap' }], ['Europa Valore', { u: 'reg', v: 1, n: 50, by: 'val' }], ['Europa Crescita', { u: 'reg', v: 1, n: 50, by: 'gro' }], ['Europa Small Cap', { u: 'reg', v: 1, n: 80, by: 'small' }], ['Stati Uniti', { u: 'reg', v: 2, n: 80, by: 'cap' }], ['Stati Uniti Crescita', { u: 'reg', v: 2, n: 60, by: 'gro' }], ['Stati Uniti Valore', { u: 'reg', v: 2, n: 60, by: 'val' }], ['Stati Uniti Small Cap', { u: 'reg', v: 2, n: 100, by: 'small' }], ['Asia Pacifico', { u: 'reg', v: 3, n: 60, by: 'cap' }], ['Asia Pacifico Crescita', { u: 'reg', v: 3, n: 50, by: 'gro' }], ['Mercati Emergenti', { u: 'reg', v: 4, n: 60, by: 'cap' }], ['Emergenti Small Cap', { u: 'reg', v: 4, n: 70, by: 'small' }]], te: [.15, .4], ta: [1.5, 2.1] },
   sec: { lab: 'Settori e temi', P: [...SEC.map((s, k) => [s + ' Globale', { u: 'sec', v: k, n: 30, by: 'cap' }]), ['Semiconduttori e Intelligenza Artificiale', { u: 'sec', v: 0, n: 25, by: 'mom' }], ['Cybersicurezza', { u: 'sec', v: 0, n: 20, by: 'gro' }], ['Beni di Lusso', { u: 'sec', v: 5, n: 20, by: 'gro' }], ['Banche e Assicurazioni', { u: 'sec', v: 1, n: 25, by: 'cap' }], ['Industria e Difesa', { u: 'sec', v: 6, n: 25, by: 'cap' }], ['Transizione Energetica', { u: 'sec', v: 8, n: 25, by: 'gro' }], ['Salute Innovazione', { u: 'sec', v: 2, n: 25, by: 'gro' }], ['Infrastrutture', { u: 'sec', v: 8, n: 25, by: 'val' }], ['Robotica e Automazione', { u: 'sec', v: 6, n: 25, by: 'gro' }], ['Acqua e Risorse', { u: 'sec', v: 8, n: 20, by: 'val' }]], te: [.25, .55], ta: [1.7, 2.3] },
   fat: { lab: 'Fattori e dividendi', P: [['Dividendi Globale', dvR('all', undefined, 80)], ['Dividendi Europa', dvR('reg', 1, 40)], ['Dividendi Stati Uniti', dvR('reg', 2, 50)], ['Dividendi Asia', dvR('reg', 3, 40)], ['Dividendi Emergenti', dvR('reg', 4, 40)], ['Dividendi Italia', dvR('reg', 0, 20)], ['Aristocratici dei Dividendi', { u: 'all', n: 60, by: 'div', wt: 'eq' }], ['Valore Globale', { u: 'all', n: 120, by: 'val', wt: 'sqrt' }], ['Crescita Globale', { u: 'all', n: 120, by: 'gro', wt: 'sqrt' }], ['Momentum Globale', { u: 'all', n: 100, by: 'mom', wt: 'eq' }], ['Bassa Volatilità', { u: 'all', n: 100, by: 'vol', wt: 'eq' }]], te: [.25, .5], ta: [1.5, 2.0] },
-  gov: { lab: 'Obbligazionario governativo', P: [['Governativo Euro', bEU], ['Governativo Euro Breve', { cls: 'b', ct: EUc, tn: [1, 2] }], ['Governativo Euro Lungo', { cls: 'b', ct: EUc, tn: [10, 30] }], ['Governativo Euro Core', { cls: 'b', ct: [1, 16, 17, 19, 18] }], ['Governativo Periferici', { cls: 'b', ct: [0, 3, 14, 15] }], ['BTP Italia', { cls: 'b', ct: [0] }], ['Treasury USA', { cls: 'b', ct: [4] }], ['Governativo Nordico', { cls: 'b', ct: [20, 21, 22] }], ['Governativo Globale', { cls: 'b', ct: [0, 1, 2, 3, 4, 5, 8, 9, 10, 11] }], ['Governativo Asia', { cls: 'b', ct: [24, 25] }], ['Governativo Globale Breve', { cls: 'b', ct: [0, 1, 2, 3, 4, 5, 8, 9, 10, 11], tn: [1, 2] }]], te: [.1, .25], ta: [.6, 1.2] },
+  gov: { lab: 'Obbligazionario governativo', P: [['Governativo Euro', bEU], ['Governativo Euro Breve', { cls: 'b', ct: EUc, tn: [1, 2] }], ['Governativo Euro Lungo', { cls: 'b', ct: EUc, tn: [10, 30] }], ['Governativo Euro Core', { cls: 'b', ct: [1, 16, 17, 19, 18] }], ['Governativo Periferici', { cls: 'b', ct: [0, 3, 14, 15] }], ['BTP Italia', { cls: 'b', ct: [0] }], ['Treasury Stati Uniti', { cls: 'b', ct: [4] }], ['Governativo Nordico', { cls: 'b', ct: [20, 21, 22] }], ['Governativo Globale', { cls: 'b', ct: [0, 1, 2, 3, 4, 5, 8, 9, 10, 11] }], ['Governativo Asia', { cls: 'b', ct: [24, 25] }], ['Governativo Globale Breve', { cls: 'b', ct: [0, 1, 2, 3, 4, 5, 8, 9, 10, 11], tn: [1, 2] }]], te: [.1, .25], ta: [.6, 1.2] },
   cor: { lab: 'Obbligazionario societario', P: [['Corporate Alta Qualità', { cls: 'b', corp: 1, hy: 0, rat: ['AAA', 'AA', 'A'] }], ['Corporate Investment Grade', corpR], ['Corporate BBB', { cls: 'b', corp: 1, hy: 0, rat: ['BBB'] }], ['High Yield', hyR], ['Corporate Globale', { cls: 'b', corp: 1 }]], te: [.15, .45], ta: [.9, 1.6] },
   eme: { lab: 'Mercati emergenti', P: [['Emergenti Governativo', { cls: 'b', ct: [23, 24, 25, 26, 27] }], ['Emergenti Azionario', { u: 'reg', v: 4, n: 80, by: 'cap' }], ['Emergenti Dividendi', dvR('reg', 4, 40)], ['Asia Emergente', { u: 'reg', v: 3, n: 60, by: 'gro' }]], te: [.3, .6], ta: [1.6, 2.2] },
   mix: { lab: 'Bilanciati', P: [['Bilanciato 20/80', mixR(.2, .5, .3)], ['Bilanciato 30/70', mixR(.3, .45, .25)], ['Bilanciato 40/60', mixR(.4, .4, .2)], ['Bilanciato 60/40', mixR(.6, .25, .15)], ['Bilanciato 80/20', mixR(.8, .1, .1)], ['Flessibile Prudente', { mix: [{ w: .15, rule: { u: 'all', n: 40, by: 'mom' } }, { w: .55, rule: bEU }, { w: .3, rule: { cash: true } }] }], ['Multi-Asset Dinamico', { mix: [{ w: .5, rule: { u: 'all', n: 60, by: 'gro' } }, { w: .25, rule: corpR }, { w: .25, rule: bEU }] }], ['Total Return', { mix: [{ w: .2, rule: { u: 'all', n: 30, by: 'vol' } }, { w: .6, rule: bEU }, { w: .2, rule: { cash: true } }] }]], te: [.2, .4], ta: [1.1, 1.8] },
@@ -2406,7 +2406,7 @@ WS.runScript = function (d) {
 
 /* ============ Eventi del mondo (guerre, pandemie, crisi, politica…) — solo mondi ext>=6 senza scenario storico ============
    Un catalogo di eventi con sceneggiatura a fasi: preavviso, shock, strascico, ripresa. Usa un generatore dedicato (non tocca il flusso
-   casuale del mondo) e le stesse "spinte" del governo USA: mercato, settori, aree, materie prime, cripto. */
+   casuale del mondo) e le stesse "spinte" del governo degli Stati Uniti: mercato, settori, aree, materie prime, cripto. */
 M.MACRO = [
   { k: 'pand', n: 'Pandemia', w: .10, sev: 3, dir: -1, mk: r => { const S = [[0, 'news', 'Un nuovo virus in Asia: i primi focolai preoccupano le autorità sanitarie', 'mid'], [0, 'push', 'sec', 2, .0006, 40], [0, 'h', 1.2],
       [14, 'news', 'L\'OMS dichiara l\'emergenza sanitaria globale: voli sospesi e frontiere chiuse', 'dn'], [14, 'shock', -.05, -.05], [14, 'h', 2.3], [14, 'reg', 2], [14, 'vf', .86], [14, 'hit', 4, -.12, 4, '{n}: i lockdown fermano le vendite, titolo in forte calo'], [14, 'hit', 2, .12, 2, '{n}: boom di richieste per test e terapie'], [14, 'hit', 0, .07, 2, '{n}: cresce la domanda di servizi digitali'],
@@ -4327,7 +4327,7 @@ M.APROF = [
   ['tru', 'Truffatore elegante', 'Un curriculum perfetto, troppo perfetto. Cosa nasconde?', [.4, .7], [.03, .25], [.9, 1], [.7, .95], 'agg', [2, 5], 5500, 30, 0, 'kick'],
   ['mic', 'Cacciatore di piccole imprese', 'Sceglie titoli poco noti prima degli altri: a volte ci prende, a volte no.', [.4, .8], [.6, .9], [.4, .65], [.5, .8], 'agg', [1, 4], 4300, 30, 0, ''],
   ['ita', 'Esperto del mercato italiano', 'Conosce le aziende di casa e i loro azionisti.', [.5, .75], [.7, .95], [.55, .8], [.65, .9], 'bal', [1, 3], 3500, 25, 0, ''],
-  ['usa', 'Specialista USA e dollaro', 'Ha lavorato a New York: per chi spende e guadagna in dollari.', [.6, .85], [.7, .95], [.5, .75], [.7, .9], 'bal', [2, 4], 6000, 40, 0, ''],
+  ['usa', 'Specialista Stati Uniti e dollaro', 'Ha lavorato a New York: per chi spende e guadagna in dollari.', [.6, .85], [.7, .95], [.5, .75], [.7, .9], 'bal', [2, 4], 6000, 40, 0, ''],
   ['fix', 'Esperto obbligazionario', 'Curve dei tassi, cedole e scadenze: il suo mestiere.', [.6, .85], [.8, 1], [.3, .55], [.75, .95], 'pru', [1, 4], 4600, 35, 0, ''],
   ['div', 'Cacciatore di dividendi', 'Vuole sempre un flusso di cassa regolare per i clienti.', [.5, .75], [.8, 1], [.5, .75], [.7, .9], 'bal', [1, 3], 3700, 25, 0, ''],
   ['mom', 'Seguace del momentum', 'Compra ciò che sale: ottimo nei mercati in forma, pessimo nelle inversioni.', [.45, .8], [.6, .9], [.5, .8], [.5, .85], 'agg', [1, 4], 4500, 30, 0, ''],
@@ -4369,7 +4369,7 @@ M.AMENU = {
   gs: { n: 'Governativi Breve 2A', ex: [0, 1, 0, 0, 0], liq: 1, gov: 1, ccy: 0 },
   g: { n: 'Governativi Euro 5-10A', ex: [0, 1, 0, 0, 0], gov: 1, ccy: 0 },
   gl: { n: 'Governativi Lungo 30A', ex: [0, 1, 0, 0, 0], gov: 1, ix: .06, ccy: 0 },
-  tsy: { n: 'Treasury USA', ex: [0, 1, 0, 0, 0], gov: 1, ccy: 1 },
+  tsy: { n: 'Treasury Stati Uniti', ex: [0, 1, 0, 0, 0], gov: 1, ccy: 1 },
   ig: { n: 'Obbligazioni Societarie Investment Grade', ex: [0, 1, 0, 0, 0], inc: 1, ccy: 0 },
   hy: { n: 'Obbligazioni Societarie High Yield', ex: [0, .7, .3, 0, 0], inc: 1, ix: .04, ccy: 0 },
   ems: { n: 'Alto Rendimento Emergenti', ex: [0, .7, .3, 0, 0], inc: 1, ix: .07, ccy: 0 },
@@ -5765,11 +5765,11 @@ _kindEv('war', (c, x) => `${c.name}: «Con la guerra l'energia è alle stelle e 
 _kindEv('pand', (c, x) => `${c.name}: «Con il virus è tutto chiuso, ho paura per il lavoro e per i risparmi. Cosa succede ai miei investimenti?»`, 'Sposta su sanità e consumi difensivi (10%)', { hl: .5, cd: .5 }, .10, 'Più peso ai settori che reggono meglio le emergenze sanitarie.');
 _kindEv('infl', (c, x) => `${c.name}: «I prezzi salgono ogni mese e il mio conto perde valore. Come proteggo i risparmi?»`, 'Proteggi dall\'inflazione: oro e immobiliare (10%)', { gold: .5, real: .5 }, .10, 'Aggiunti strumenti che tendono a seguire i prezzi: meno liquidità ferma e più protezione reale.');
 _kindEv('bank', (c, x) => `${c.name}: «Ho letto che una banca è in crisi. I miei soldi sono al sicuro? Ritiro tutto dal conto?»`, 'Riduci le banche e diversifica (10%)', { bal: .5, gs: .5 }, .10, 'Ridotta l\'esposizione al settore finanziario e rafforzata la parte prudente.');
-_kindEv('sov', (c, x) => `${c.name}: «Lo spread sale e parlano di default. Devo vendere i titoli di Stato?»`, 'Diversifica i titoli di Stato (Germania e USA)', { tsy: .5, g: .5 }, .12, 'Distribuito il rischio paese su emittenti più solidi.');
+_kindEv('sov', (c, x) => `${c.name}: «Lo spread sale e parlano di default. Devo vendere i titoli di Stato?»`, 'Diversifica i titoli di Stato (Germania e Stati Uniti)', { tsy: .5, g: .5 }, .12, 'Distribuito il rischio paese su emittenti più solidi.');
 _kindEv('bolla', (c, x) => `${c.name}: «Dicono che la tecnologia è una bolla e le mie azioni scendono. Che faccio?»`, 'Riduci la tecnologia: valore e bassa volatilità (10%)', { val: .5, lv: .5 }, .10, 'Ruotato il portafoglio verso titoli meno cari e meno volatili.');
 _kindEv('ia', (c, x) => `${c.name}: «Sento parlare solo di intelligenza artificiale: mi sto perdendo l'occasione?»`, 'Cogli la svolta: 5% in tecnologia', { tech: 1 }, .05, 'Aggiunta una piccola quota tematica: partecipa al rialzo senza esagerare.');
 _kindEv('opec', (c, x) => `${c.name}: «La benzina e le bollette salgono ancora. Il petrolio cambia qualcosa per i miei investimenti?»`, 'Aggiungi energia e materie prime (6%)', { ene: .5, cmd: .5 }, .06, 'Aggiunta una parte legata ai prezzi dell\'energia: protegge dai rincari.');
-_kindEv('cina', (c, x) => `${c.name}: «Con i dazi la Cina e le esportazioni soffrono. Dovrei ridurre l'Asia?»`, 'Riduci Asia ed emergenti, più Europa e USA (8%)', { na: .5, eu: .5 }, .08, 'Ribilanciato verso aree meno esposte alla guerra commerciale.');
+_kindEv('cina', (c, x) => `${c.name}: «Con i dazi la Cina e le esportazioni soffrono. Dovrei ridurre l'Asia?»`, 'Riduci Asia ed emergenti, più Europa e Stati Uniti (8%)', { na: .5, eu: .5 }, .08, 'Ribilanciato verso aree meno esposte alla guerra commerciale.');
 _kindEv('cat', (c, x) => `${c.name}: «Dopo il disastro le assicurazioni e il mattone soffrono. Ho investimenti in quei settori?»`, 'Controlla e riduci l\'immobiliare (6%)', { bal: 1 }, .06, 'Verificata l\'esposizione: ridotta la parte più legata ai danni materiali.');
 _kindEv('cyber', (c, x) => `${c.name}: «Un attacco informatico ha bloccato tutto. I miei dati e i miei soldi sono al sicuro?»`, 'Rassicura e riduci le singole azioni tecnologiche (5%)', { wld: 1 }, .05, 'Rassicurato sulla sicurezza e diversificato il comparto tecnologico.');
 _kindEv('rec', (c, x) => `${c.name}: «Parlano di recessione: perderò il lavoro? Che ne è dei miei risparmi?»`, 'Passa a un profilo più difensivo (10%)', { pru: .5, gs: .5 }, .10, 'Aumentata la parte prudente: oscilla meno, ma partecipa meno alla ripresa.');
@@ -7764,6 +7764,33 @@ GP.amBoard = function () {
   GP.scStars = function (ret) { const b = this.benchmark(), p = this.p; return (ret > 0 ? 1 : 0) + (ret > b ? 1 : 0) + (ret > b && (p.mdd || 0) <= (p.mmdd || 0) + 1e-9 ? 1 : 0); };
 })();
 
+/* ============ Mercato Vivo — profilo del portafoglio: tipologia e indice di rischio (stesso metodo per te e per i clienti) ============ */
+(function () {
+  const GP = M.Game.prototype;
+  /* indice di rischio 1-7 dalla volatilità annua stimata (scala come quella dei documenti dei fondi) */
+  M.PTF_IDX = [.005, .02, .05, .10, .15, .25];
+  M.PTF_IDXN = ['', 'Molto basso', 'Basso', 'Medio-basso', 'Medio', 'Medio-alto', 'Alto', 'Molto alto'];
+  GP.ptfIdx = function (sd) { let i = 1; for (const t of M.PTF_IDX) { if (sd > t) i++; else break; } return i; };
+  /* "cliente fittizio" che contiene i titoli personali: così l'analisi è identica a quella dei clienti */
+  GP.ptfPseudo = function () { const p = this.p, pos = {}; for (const g in p.pos) { const x = p.pos[g]; if (x && x.q > 0 && this.w.PX[+g] > 0) pos[g] = x.q; } return { cash: Math.max(0, p.cash), pos, me: 1 }; };
+  /* posizioni di un cliente nel formato personale {g:{q,c}} per le tabelle per paese, settore e valuta */
+  GP.ptfPosOf = function (c) { const o = {}; for (const g in c.pos) { const q = c.pos[g]; if (q > 0) o[g] = { q, c: (c.bk && c.bk[g] ? c.bk[g] / q : this.w.PX[+g]) }; } return o; };
+  GP.ptfType = function (X) {
+    const e = X.e, liq = e[0], bo = e[1], st = e[2], gold = e[3], cr = e[4]; let t;
+    if (liq > .7) t = 'Liquidità'; else if (cr > .25) t = 'Speculativo (cripto)'; else if (st < .1 && bo > .5) t = 'Obbligazionario'; else if (st < .2) t = 'Prudente'; else if (st < .4) t = 'Moderato'; else if (st < .6) t = 'Bilanciato'; else if (st < .8) t = 'Dinamico'; else t = 'Azionario aggressivo';
+    const tags = []; if (X.maxS > .25) tags.push('concentrato su un titolo'); if (X.inc > .3) tags.push('orientato al reddito'); if (X.gov > .5) tags.push('titoli di Stato'); if (X.sect > .3) tags.push('tematico'); if (X.hot > .25) tags.push('titoli di moda'); if (gold > .15) tags.push('materie prime e oro'); if (cr > .05 && cr <= .25) tags.push('con cripto'); if (X.usd > .3) tags.push('molto in dollari'); if (X.home > .5) tags.push('molto Italia');
+    return { t, tags };
+  };
+  GP.ptfProfile = function (c) {
+    const X = this.advExpo(c), sd = Math.max(.003, X.sd), mu = X.mu, ty = this.ptfType(X), idx = this.ptfIdx(sd), V = this.advVal(c);
+    const tags = ty.tags.slice(); if (c.me) { const eq = this.equity(), gr = this.gross(); if (eq > 0 && gr / eq > 1.1) tags.push('a leva'); }
+    const P = { X, e: X.e, V, sd, mu, idx, lab: M.PTF_IDXN[idx], type: ty.t, tags, worst: mu - 1.65 * sd, worstE: V * (mu - 1.65 * sd), pLoss: 1 - (function (x) { const t = 1 / (1 + .2316419 * Math.abs(x)), d = .3989423 * Math.exp(-x * x / 2), p = d * t * (.3193815 + t * (-.3565638 + t * (1.781478 + t * (-1.821256 + t * 1.330274)))); return x > 0 ? 1 - p : p; })(mu / sd), maxS: X.maxS };
+    if (!c.me && c.rs !== undefined) { const lim = M.A_RISKSD[Math.min(c.rs, c.rr) - 1]; P.lim = lim; P.limIdx = this.ptfIdx(lim); }
+    return P;
+  };
+  GP.ptfMe = function () { return this.ptfProfile(this.ptfPseudo()); };
+})();
+
 /* ============ Mercato Vivo — Ricerca: motore di analisi ============
    Tutto è calcolato sui prezzi, sui dividendi e sulle cedole del mercato simulato (nessun testo fisso sui numeri).
    Le funzioni prendono il gioco G e usano G.w (il mondo). I risultati sono messi in cache per giorno. */
@@ -8249,7 +8276,7 @@ function viewPortfolio() {
   let h = `<div class="split"><div><div class="card"><small class="mut">PATRIMONIO TOTALE</small><div class="hero num">${eur(n.total)}</div><div class="num ${cl(n.total - p.nw0)}">${F.pct(n.total / p.nw0 - 1, 1)} dall'inizio (${eur(n.total - p.nw0)})</div>`;
   const parts = [['Personale', n.pers, 'var(--ink)'], ['Imprese', n.co, 'var(--ac)'], ['Gestione', n.am, 'var(--up)'], ['Banca', n.bk, '#5b7fa6']].filter(x => x[1] > 0);
   h += `<div class="bar" style="margin:12px 0 6px">${parts.map(x => `<i style="width:${x[1] / n.total * 100}%;background:${x[2]}"></i>`).join('')}</div><div class="row" style="flex-wrap:wrap;gap:4px 14px;font-size:12.5px">${parts.map(x => `<span><span style="color:${x[2]}">●</span> ${x[0]} ${eur(x[1])}</span>`).join('')}</div></div>`;
-  h += `<div class="card"><div id="nwc"></div></div><button class="btn ac blk" data-pana style="margin-bottom:10px">📊 Analisi del portafoglio (paesi, settori, valute, rischio)</button><button class="btn ghost blk" data-loans style="margin-bottom:10px">🏦 Prestiti dalle banche${G.loanDebt() > 0 ? ' · debiti ' + F.big(G.loanDebt()) : ''}</button><button class="btn ghost blk" data-agenda style="margin-bottom:10px">📅 Calendario utili e cedole</button>`;
+  h += `<div class="card"><div id="nwc"></div></div>${Object.keys(p.pos).length ? ptfSummaryHtml(G.ptfMe()) : ''}<button class="btn ac blk" data-pana style="margin-bottom:10px">📊 Analisi del portafoglio (paesi, settori, valute, rischio)</button><button class="btn ghost blk" data-loans style="margin-bottom:10px">🏦 Prestiti dalle banche${G.loanDebt() > 0 ? ' · debiti ' + F.big(G.loanDebt()) : ''}</button><button class="btn ghost blk" data-agenda style="margin-bottom:10px">📅 Calendario utili e cedole</button>`;
   post.push(() => { const el = $('#nwc'); if (!el) return; const v = p.nwh.slice(-756); const dt = w.dates.slice(w.day - v.length + 1, w.day + 1); const base = v[0] || 1; const idx = []; const b0 = w.series(w.E_WORLD, v.length).v; mountChart(el, v, dt, { fv: eur, fy: x => F.big(x), id: 'n', base: p.nw0 }); });
   h += `<div class="grid2"><div class="kv"><small>Liquidità</small><b class="num ${p.cash < 0 ? 'dn' : ''}">${eur(p.cash)}</b></div><div class="kv"><small>Leva</small><b class="num">${eq > 0 ? F.n2(gr / eq) : '-'}x / ${G.st.maxLev}x</b></div><div class="kv"><small>Tasse pagate</small><b class="num">${eur(p.taxPaid)}</b></div><div class="kv"><small>Commissioni</small><b class="num">${eur(p.feesPaid)}</b></div><div class="kv"><small>Dividendi/cedole</small><b class="num">${eur(p.divRecv)}</b></div><div class="kv"><small>Mercato (azioni mondo)</small><b class="num ${cl(G.benchmark())}">${F.pct(G.benchmark(), 1)}</b></div></div></div><div>`;
   const ids = Object.keys(p.pos).map(Number); ids.sort((a, b) => Math.abs(G.posValue(b)) - Math.abs(G.posValue(a)));
@@ -8374,7 +8401,7 @@ function stepBank(k, s) { const b = G.p.bank; const cl_ = (x, lo, hi) => Math.ma
 const STR = [
   { k: 'world', n: 'Azioni mondo', d: 'Le maggiori società del mondo', r: S => ({ u: 'all', n: S.n, by: 'cap', wt: S.wt }) },
   { k: 'sec', n: 'Un settore', d: 'Concentrato su un settore', r: S => ({ u: 'sec', v: S.sec, n: S.n, by: 'cap', wt: S.wt }) },
-  { k: 'reg', n: 'Un\'area geografica', d: 'Italia, Europa, USA, Asia, Emergenti', r: S => ({ u: 'reg', v: S.reg, n: S.n, by: 'cap', wt: S.wt }) },
+  { k: 'reg', n: 'Un\'area geografica', d: 'Italia, Europa, Stati Uniti, Asia, Emergenti', r: S => ({ u: 'reg', v: S.reg, n: S.n, by: 'cap', wt: S.wt }) },
   { k: 'flt', n: '🔎 Filtra per area, paese, borsa e settore', d: 'Combina macro-area, paese, borsa e settore (es. utility europee)', r: S => ({ u: 'flt', rg: (S.fl || {}).rg || [], ct: (S.fl || {}).ct || [], ex: (S.fl || {}).ex || [], sc: (S.fl || {}).sc || [], sb: (S.fl || {}).sb || [], n: S.n, by: 'cap', wt: S.wt }) },
   { k: 'exc', n: 'Una sola borsa', d: 'Solo i titoli quotati su una borsa a tua scelta', r: S => ({ u: 'ex', ex: [S.exc], n: S.n, by: 'cap', wt: S.wt }) },
   { k: 'idx', n: '🎯 Replica fedele di un indice', d: 'Segue un indice (es. S&P 500): scegli il tipo di replica', r: S => { const w = G.w, f = w.fundMap[S.ixg || w.idxs[0].gid], r = JSON.parse(JSON.stringify(f.rule)); if (S.kind === 'e' && S.rep === 'C') r.n = Math.max(8, Math.round((r.n || 50) * .4)); return r; } },
@@ -8387,7 +8414,7 @@ const STR = [
   { k: 'bond', n: 'Titoli di Stato', d: 'Obbligazioni governative per paese e scadenza', r: S => ({ cls: 'b', ct: S.cts, tn: S.tns }) },
   { k: 'cig', n: 'Obbligazioni societarie', d: 'Bond di grandi aziende solide (investment grade)', r: S => ({ cls: 'b', corp: 1, hy: 0 }) },
   { k: 'chy', n: 'High yield', d: 'Bond di aziende fragili: cedole alte, rischio default', r: S => ({ cls: 'b', corp: 1, hy: 1 }) },
-  { k: 'bmx', n: 'Obbligazionario globale', d: '70% Stato (Europa e USA), 30% societarie', r: S => ({ mix: [{ w: .7, rule: { cls: 'b', ct: [0, 1, 2, 3, 4], tn: [5, 10] } }, { w: .3, rule: { cls: 'b', corp: 1, hy: 0 } }] }) },
+  { k: 'bmx', n: 'Obbligazionario globale', d: '70% Stato (Europa e Stati Uniti), 30% societarie', r: S => ({ mix: [{ w: .7, rule: { cls: 'b', ct: [0, 1, 2, 3, 4], tn: [5, 10] } }, { w: .3, rule: { cls: 'b', corp: 1, hy: 0 } }] }) },
   { k: 'cmd', n: 'Materie prime', d: 'Paniere di commodity', r: S => ({ cls: 'c' }) },
   { k: 'cry', n: 'Cripto', d: 'Le criptovalute maggiori', nc: 1, r: S => ({ cls: 'x', n: Math.min(20, S.n) }) },
   { k: 'mix', n: 'Bilanciato 60/40', d: '60% azioni mondo, 40% titoli di Stato euro', r: S => ({ mix: [{ w: .6, rule: { u: 'all', n: S.n, by: 'cap', wt: S.wt } }, { w: .4, rule: { cls: 'b', ct: [0, 1, 2, 3], tn: [5, 10] } }] }) },
@@ -9079,11 +9106,11 @@ function openScreener() {
 }
 
 /* ============ Analisi del portafoglio ============ */
-function pfBreakdown() {
-  const w = G.w, p = G.p, B = { cls: {}, ct: {}, sec: {}, cur: {} }; let gross = 0; const add = (o, k, v) => { o[k] = (o[k] || 0) + v; };
+function pfBreakdown(posIn) {
+  const w = G.w, p = G.p, PS = posIn || G.p.pos, B = { cls: {}, ct: {}, sec: {}, cur: {} }; let gross = 0; const add = (o, k, v) => { o[k] = (o[k] || 0) + v; };
   const rows = [];
-  for (const g in p.pos) {
-    const gi = +g, x = p.pos[g], v = x.q * w.PX[gi], av = Math.abs(v), c = M.cls(gi); gross += av;
+  for (const g in PS) {
+    const gi = +g, x = PS[g], v = x.q * w.PX[gi], av = Math.abs(v), c = M.cls(gi); gross += av;
     let ct = 'Diversificato', sec = 'Non applicabile', cu = 'Euro';
     if (gi < M.NS) { const E = M.EXCH[w.exch[gi]]; ct = E.ct; sec = M.SECT[w.sec[gi]].n; const ci = w.cur_[gi]; cu = ci === M.EURI ? 'Euro' : M.CUR[ci].n; }
     else if (c === 'b') { const a = w.A[gi], b = w.bondOf(gi); ct = a.ct || 'Diversificato'; sec = b.corp >= 0 ? 'Obbligazioni societarie' : 'Titoli di Stato'; cu = b.cu === M.EURI ? 'Euro' : M.CUR[b.cu].n; }
@@ -9109,19 +9136,26 @@ function pfStats() {
   let best = -1, worst = 1; for (const x of r) { if (x > best) best = x; if (x < worst) worst = x; }
   const vol = sd * Math.sqrt(252), ret = v[v.length - 1] / v[0] - 1; return { vol, ret, beta, corr, dd, best, worst, sharpe: vol > 0 ? (mean * 252 - .02) / vol : 0, days: r.length };
 }
-function openPortfolioAnalysis() {
-  openSheet('Analisi del portafoglio', sh => {
-    const w = G.w, p = G.p, { B, gross, rows } = pfBreakdown(), eq = G.equity(), n = G.nwParts();
-    const bar = (o, tot, fl) => { const e = Object.entries(o).sort((a, b) => b[1] - a[1]); return '<div class="card" style="padding:8px 12px">' + e.map(([k, v]) => `<div style="margin:6px 0"><div class="row" style="font-size:13px"><span class="sp">${fl ? (/Non attribuibile|Diversificato|Globale|Valute|Altri/.test(k) ? '🌐' : M.flag(k)) + ' ' : ''}${esc(k)}</span><b class="num">${F.pc(v / tot, 1)}</b><span class="mut num" style="min-width:74px;text-align:right">${eur(v)}</span></div><div class="bar" style="margin:3px 0 0"><i style="width:${Math.min(100, v / tot * 100)}%;background:var(--ac)"></i></div></div>`).join('') + '</div>'; };
-    let h = '';
-    if (!rows.length) return '<div class="note" style="margin-top:0">Non hai ancora posizioni da analizzare. Compra qualche titolo e torna qui: vedrai come è distribuito il tuo capitale per paese, settore e valuta, quanto rischi e cosa ti ha fatto guadagnare.</div>';
-    const cashW = Math.max(0, p.cash), tot = gross + cashW;
+function ptfSharedHtml(pos, cash, P, noPos) {
+  const w = G.w, { B, gross, rows } = pfBreakdown(pos); let h = '';
+  const bar = (o, tot, fl) => { const e = Object.entries(o).sort((a, b) => b[1] - a[1]); return '<div class="card" style="padding:8px 12px">' + e.map(([k, v]) => `<div style="margin:6px 0"><div class="row" style="font-size:13px"><span class="sp">${fl ? (/Non attribuibile|Diversificato|Globale|Valute|Altri/.test(k) ? '🌐' : M.flag(k)) + ' ' : ''}${esc(k)}</span><b class="num">${F.pc(v / tot, 1)}</b><span class="mut num" style="min-width:74px;text-align:right">${eur(v)}</span></div><div class="bar" style="margin:3px 0 0"><i style="width:${Math.min(100, v / tot * 100)}%;background:var(--ac)"></i></div></div>`).join('') + '</div>'; };
+  if (typeof ptfSummaryHtml === 'function' && P) h += ptfSummaryHtml(P, true);
+  if (!rows.length) return h + '<div class="note" style="margin-top:0">' + (noPos || 'Non ci sono ancora posizioni da analizzare.') + '</div>';
+    const cashW = Math.max(0, cash), tot = gross + cashW;
     const top = rows.slice().sort((a, b) => Math.abs(b.v) - Math.abs(a.v)); const hhi = rows.reduce((s, r) => s + (Math.abs(r.v) / gross) ** 2, 0);
-    h += `<div class="grid3">${kvh('Investito (lordo)', eur(gross))}${kvh('Liquidità', eur(p.cash))}${kvh('Leva', (eq > 0 ? F.n2(gross / eq) : '—') + 'x')}</div>`;
     h += `<div class="note">Concentrazione: la posizione maggiore pesa il <b>${F.pc(Math.abs(top[0].v) / gross, 0)}</b> dell'investito; le prime tre il <b>${F.pc(top.slice(0, 3).reduce((s, r) => s + Math.abs(r.v), 0) / gross, 0)}</b>. Numero equivalente di titoli indipendenti: <b>${F.n1(1 / hhi)}</b> su ${rows.length}${1 / hhi < 4 ? ' — portafoglio molto concentrato' : 1 / hhi > 12 ? ' — ben diversificato' : ''}.</div>`;
     const A2 = Object.assign({}, B.cls); if (cashW > 0) A2['Liquidità'] = cashW;
     h += '<h3>Per tipo di strumento</h3>' + bar(A2, tot) + '<h3>Per nazione (guardando dentro fondi, ETF e obbligazioni)</h3>' + bar(B.ct, gross, true) + '<h3>Per settore</h3>' + bar(B.sec, gross) + '<h3>Per valuta (rischio di cambio)</h3>' + bar(B.cur, gross);
     const eurW = (B.cur['Euro'] || 0) / gross; h += `<div class="note">Il ${F.pc(1 - eurW, 0)} dell'investito è esposto a valute diverse dall'euro: se l'euro si rafforza, quella parte perde valore anche se i prezzi locali non cambiano.</div>`;
+  return h;
+}
+function openPortfolioAnalysis() {
+  openSheet('Analisi del portafoglio', sh => {
+    const w = G.w, p = G.p, { B, gross, rows } = pfBreakdown(), eq = G.equity(), n = G.nwParts();
+    let h = '';
+    if (!rows.length) return '<div class="note" style="margin-top:0">Non hai ancora posizioni da analizzare. Compra qualche titolo e torna qui: vedrai come è distribuito il tuo capitale per paese, settore e valuta, quanto rischi e cosa ti ha fatto guadagnare.</div>';
+    h += `<div class="grid3">${kvh('Investito (lordo)', eur(gross))}${kvh('Liquidità', eur(p.cash))}${kvh('Leva', (eq > 0 ? F.n2(gross / eq) : '—') + 'x')}</div>`;
+    h += ptfSharedHtml(p.pos, p.cash, G.ptfMe());
     const st = pfStats(); h += '<h3>Rischio e rendimento</h3>';
     if (!st) h += '<div class="note">Servono almeno un mese di gioco per calcolare volatilità e correlazione.</div>';
     else {
@@ -9142,7 +9176,7 @@ function viewMacro() {
   const w = G.w; let h = `<div class="card"><div class="row"><div class="sp"><b>Quadro macro</b><div class="note" style="margin:0">Inflazione ${F.n1(w.infl)}% · VIX ${F.n1(w.vix())}</div></div></div></div>`;
   if (w.gov) { const g = w.gov, P = g.pres, st = v => v > .6 ? 'alto' : v > .35 ? 'medio' : 'basso', hk = v => v > .12 ? 'falco' : v < -.12 ? 'colomba' : 'centrista';
     const yrs = ((w.day - P.since) / 252).toFixed(1).replace('.', ',');
-    h += `<h3>Potere politico</h3><div class="note" style="margin-top:0">Presidente USA, Fed e BCE agiscono da soli: reagiscono a inflazione, ciclo e gradimento, e le loro mosse muovono mercati, dollaro e petrolio.</div><div class="card"><div class="row"><div class="sp"><b>Presidente USA: ${esc(P.name)}</b><div class="note" style="margin:0">${esc(PARTIES_UI[P.party])} · in carica da ${yrs} anni · mandato ${P.terms}</div></div><span class="pill ${g.appr >= 50 ? 'up' : g.appr >= 42 ? 'mid' : 'dn'}">Gradimento ${Math.round(g.appr)}%</span></div>
+    h += `<h3>Potere politico</h3><div class="note" style="margin-top:0">Presidente degli Stati Uniti, Fed e BCE agiscono da soli: reagiscono a inflazione, ciclo e gradimento, e le loro mosse muovono mercati, dollaro e petrolio.</div><div class="card"><div class="row"><div class="sp"><b>Presidente degli Stati Uniti: ${esc(P.name)}</b><div class="note" style="margin:0">${esc(PARTIES_UI[P.party])} · in carica da ${yrs} anni · mandato ${P.terms}</div></div><span class="pill ${g.appr >= 50 ? 'up' : g.appr >= 42 ? 'mid' : 'dn'}">Gradimento ${Math.round(g.appr)}%</span></div>
     <div class="row" style="font-size:13px;margin-top:6px;gap:8px;flex-wrap:wrap"><span>Dazi: <b>${st(P.prot)}</b></span><span>Spesa pubblica: <b>${st(P.spend)}</b></span><span>Favore alle imprese: <b>${st(P.pro)}</b></span><span>Pressione sulla Fed: <b>${st(P.press)}</b></span></div>
     ${g.elect ? `<div class="note">Eletto, si insedia a gennaio: ${esc(g.elect.name)}</div>` : ''}
     <div class="row" style="padding-top:8px;border-top:1px solid var(--line,#8883);margin-top:8px"><span class="sp"><b>Fed</b> · presidente ${esc(g.fed.name)} <span class="mut">(${hk(g.fed.h)})</span></span><b class="num">${F.n2(w.cb[0])}%</b></div>
@@ -9614,7 +9648,7 @@ function openClient(id) {
       h += aOverview(c, V, pl, viol, T, S);
     } else if (S.tab === 'po') {
       S.open = S.open || {}; const acc2 = (k, t, sub, bd) => `<button class="card" data-ad="sec" data-a="${k}" style="width:100%;text-align:left;display:flex;gap:8px;align-items:center;margin-top:8px"><b class="sp">${t}</b><span class="note" style="margin:0">${sub || ''}</span><span style="font-size:16px">${S.open[k] ? '▾' : '▸'}</span></button>${S.open[k] ? bd : ''}`;
-      h += aPoSummary(c) + `<button class="btn primary blk" style="margin-top:10px" data-ad="cat" data-a="${c.id}">+ Aggiungi uno strumento</button><div class="note" style="margin:8px 0 0">Tocca uno strumento per vedere il grafico, comprare, vendere o spostare il denaro.</div>` + aHoldHtml(c) + `<h3>Rischio, liquidità e piani</h3>` + acc2('prk', 'Rischio del portafoglio', 'oscillazione e limite', aRiskHtml(c)) + acc2('pli', 'Liquidità e fondo emergenza', F.big(G.advLiq(c).free) + ' liberi', aLiqCard(c)) + acc2('pre', 'Rendita e reddito', '', aRentCard(c)) + acc2('ppa', 'Piano di accumulo e rendimenti', '', aPacCard(c) + aResCard(c));
+      h += aPoSummary(c) + ptfSummaryHtml(G.ptfProfile(c)) + `<button class="btn ghost blk" data-cpana="${c.id}" style="margin-bottom:10px">📊 Analisi del portafoglio (paesi, settori, valute)</button>` + `<button class="btn primary blk" style="margin-top:10px" data-ad="cat" data-a="${c.id}">+ Aggiungi uno strumento</button><div class="note" style="margin:8px 0 0">Tocca uno strumento per vedere il grafico, comprare, vendere o spostare il denaro.</div>` + aHoldHtml(c) + `<h3>Rischio, liquidità e piani</h3>` + acc2('prk', 'Rischio del portafoglio', 'oscillazione e limite', aRiskHtml(c)) + acc2('pli', 'Liquidità e fondo emergenza', F.big(G.advLiq(c).free) + ' liberi', aLiqCard(c)) + acc2('pre', 'Rendita e reddito', '', aRentCard(c)) + acc2('ppa', 'Piano di accumulo e rendimenti', '', aPacCard(c) + aResCard(c));
     } else if (S.tab === 'ob') {
       h += `<div class="card" style="padding:2px 12px">${aGoalHtml(c, pl)}<div class="note">Probabilità stimata con il portafoglio attuale (rendimento atteso ${F.pc(pl.mu, 1)}, oscillazione annua ${F.pc(pl.sd, 0)}). Versamento mensile: ${c.jl > G.w.day ? '<b class="dn">sospeso (senza lavoro)</b>' : F.eur(c.contrib)}. Liquidità prontamente disponibile: ${F.big(pl.liq)}.</div></div>`;
       if (c.hist.length) h += `<h3>Obiettivi chiusi</h3><div class="card" style="padding:4px 12px">${c.hist.map(x => `<div class="note" style="margin:8px 0">${esc(x.n)} · <b class="${x.o === 'ok' ? 'up' : x.o === 'fail' ? 'dn' : ''}">${x.o === 'ok' ? 'riuscito' : x.o === 'part' ? 'parziale' : 'mancato'}</b> (${F.pc(x.r, 0)})</div>`).join('')}</div>`;
@@ -9638,7 +9672,7 @@ function openProspect(id) {
     const eff = G.advCost(p, f) * 100; let h = `<div class="card acc"><span class="tag">${esc(M.AARCH[p.tag].n)}</span><span class="tag">${T.n}</span><div class="note" style="margin:6px 0 0">${esc(p.story)}</div><div class="note" style="margin:6px 0 0">Capitale dichiarato <b>${F.big(p.v0)}</b></div></div>` + aSeg(S, [['co', 'Colloquio (' + Object.keys(rv).length + '/' + M.AQ.length + ')'], ['pr', 'Profilo'], ['ct', 'Condizioni']]);
     if (S.tab === 'co') h += aChat(p);
     else if (S.tab === 'pr') {
-      h += aKnown(p) + `<h3>Obiettivi</h3><div class="card" style="padding:2px 12px">${aGoalHtml(p, null, true)}</div><h3>Portafoglio attuale</h3>` + (rv.hist ? aRiskHtml(p) + aHoldHtml(p).replace(/data-ad="hold"/g, 'data-ad="nop"') : '<div class="card"><div class="note" style="margin:0">Non sai ancora cosa possiede: chiedilo nel colloquio ("Cosa ha già e perché lo ha scelto?").</div></div>');
+      h += aKnown(p) + `<h3>Obiettivi</h3><div class="card" style="padding:2px 12px">${aGoalHtml(p, null, true)}</div><h3>Portafoglio attuale</h3>` + (rv.hist ? ptfSummaryHtml(G.ptfProfile(p)) + aRiskHtml(p) + aHoldHtml(p).replace(/data-ad="hold"/g, 'data-ad="nop"') : '<div class="card"><div class="note" style="margin:0">Non sai ancora cosa possiede: chiedilo nel colloquio ("Cosa ha già e perché lo ha scelto?").</div></div>');
     } else {
       h += `<div class="card"><div class="note" style="margin:0 0 6px">Commissione annua sul patrimonio</div><div class="chips">${[0.3, 0.5, 0.7, 0.9, 1.1, 1.3, 1.5, 1.8, 2.1].map(x => aChip('pf', x, Math.abs(f.aum - x) < .001, x.toFixed(1).replace('.', ',') + '%')).join('')}</div><div class="row" style="gap:8px;flex-wrap:wrap">${[['fix', 'Quota fissa ' + F.eur(T.fix)], ['ent', 'Commissione d\'ingresso ' + (M.ADV.ent * T.ent / 2.5).toFixed(1).replace('.', ',') + '%'], ['perf', 'Performance 15%']].map(([k, n]) => `<button class="chip ${f[k] ? 'on' : ''}" data-ad="pt" data-a="${k}">${n}</button>`).join('')}</div><div class="note">Costo effettivo per il cliente: circa <b>${eff.toFixed(2).replace('.', ',')}%</b> l'anno. ${rv.cost ? 'Dal colloquio: non pagherebbe più di circa <b>' + (p.maxfee + G.p.adv.rep / 200).toFixed(2).replace('.', ',') + '%</b>.' : 'Non sai quanto è disposto a pagare: chiedilo nel colloquio.'}</div></div>`;
     }
@@ -10884,6 +10918,19 @@ function scStarsHtml(ret) {
   const pc = v => Math.round(v * 1000) / 10 + '%';
   return `<div class="note" style="color:var(--ink)"><b>${'★'.repeat(n)}${'☆'.repeat(3 - n)}</b> · scenario «${esc(sc.n)}»<br><small>★ chiudi in positivo · ★★ batti l'indice · ★★★ batti l'indice con un calo massimo non peggiore del mercato (tuo ${pc(p.mdd || 0)}, mercato ${pc(p.mmdd || 0)})</small></div>`;
 }
+/* profilo del portafoglio: tipologia e indice di rischio, uguali per te e per i clienti */
+function ptfSummaryHtml(P, inSheet) {
+  if (!P) return ''; const segs = [1, 2, 3, 4, 5, 6, 7].map(i => `<i style="flex:1;height:10px;border-radius:3px;background:${i <= P.idx ? (P.limIdx && P.idx > P.limIdx ? 'var(--dn)' : 'var(--ac)') : 'var(--line, rgba(128,128,128,.25))'};${P.limIdx === i ? 'outline:2px dashed var(--ink);outline-offset:1px;' : ''}"></i>`).join('');
+  const cap = P.limIdx ? `<div class="note" style="margin:6px 0 0;font-size:12px">Limite adatto al cliente: indice <b>${P.limIdx}/7</b> (linea tratteggiata). ${P.idx > P.limIdx ? '<b class="dn">Il portafoglio è oltre il limite.</b>' : P.idx < P.limIdx - 1 ? 'Il portafoglio è molto prudente rispetto al limite.' : '<b class="up">In linea.</b>'}</div>` : '';
+  return `<div class="card${inSheet ? '' : ''}" style="margin-bottom:10px"><div class="row"><div class="sp"><small class="mut">TIPOLOGIA</small><div class="big">${esc(P.type)}</div></div><div style="text-align:right"><small class="mut">INDICE DI RISCHIO</small><div class="big num">${P.idx}<small>/7</small></div></div></div>`
+    + `<div class="row" style="gap:3px;margin:10px 0 4px">${segs}</div><div class="row" style="justify-content:space-between;font-size:12px"><span class="mut">${esc(P.lab)}</span><span class="mut">oscilla del ${F.pc(P.sd, 1)} l'anno</span></div>${cap}`
+    + (P.tags.length ? `<div style="margin-top:8px">${P.tags.map(t => `<span class="tag">${esc(t)}</span>`).join(' ')}</div>` : '')
+    + `<div class="grid2" style="margin-top:10px">${kvh('Rendimento atteso', F.pc(P.mu, 1) + ' l\'anno')}${kvh('Anno cattivo (1 su 20)', F.pct(P.worst, 1))}</div></div>`;
+}
+document.addEventListener('click', e => {
+  const t = e.target.closest && e.target.closest('[data-cpana]'); if (!t) return; e.preventDefault(); const c = G.p.adv && G.p.adv.clients.find(x => x.id === +t.dataset.cpana); if (!c) return;
+  openSheet('Analisi del portafoglio · ' + c.name, () => ptfSharedHtml(G.ptfPosOf(c), c.cash, G.ptfProfile(c), 'Il cliente non ha ancora titoli: è tutto in liquidità.'), { wide: true });
+});
 
 /* ============ Mercato Vivo — campi numerici: punti delle migliaia automatici e importo leggibile ============ */
 (function () {
