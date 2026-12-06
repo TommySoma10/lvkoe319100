@@ -286,7 +286,7 @@ M.CM = [
   { n: 'Cacao', tk: 'CACAO', u: 'tonn.', p: 5200, vol: 2.4, b: 0, gl: .8, grp: 2 },
   { n: 'Zucchero', tk: 'ZUCCHERO', u: 'tonn.', p: 520, vol: 1.6, b: .05, gl: .9, grp: 2 }
 ];
-M.VER = 'v3.5';
+M.VER = 'v3.5.1';
 M.CT = [
   { cur: 'EUR', n: 'Italia', bn: 'BTP', tkc: 'BTP', off: .15, base: 1.30, vol: 1.0, tn: [2, 5, 10, 30] },
   { cur: 'EUR', n: 'Germania', bn: 'Bund', tkc: 'BUN', off: -.25, base: 0, vol: .5, tn: [2, 5, 10, 30] },
@@ -8678,9 +8678,9 @@ M.Res = (function () {
   GP.dsGet = function (g) { const d = this.p.am.fd[g], f = this.w.fundMap[g]; if (!d || !f) return null; if (!d.ds) d.ds = this.dsDef(f); return d.ds; };
   /* indicatore sintetico di rischio: classi di volatilità annua del KID (0,5 - 5 - 12 - 20 - 30 - 80 %) */
   GP.sri = function (g) {
-    const a = this.p.am; a.sri = a.sri || {}; const c = a.sri[g], day = this.w.day; if (c && day - c.d < 21) return c.v; const x = this.instVol(g); let v = null;
+    const a = this.p; a.sriC = a.sriC || {}; const c = a.sriC[g], day = this.w.day; if (c && day - c.d < 21) return c.v; const x = this.instVol(g); let v = null;
     if (x !== null && isFinite(x)) { const vol = x * 100; v = vol < .5 ? 1 : vol < 5 ? 2 : vol < 12 ? 3 : vol < 20 ? 4 : vol < 30 ? 5 : vol < 80 ? 6 : 7; }
-    a.sri[g] = { d: day, v }; return v;
+    a.sriC[g] = { d: day, v }; return v;
   };
   GP.dsSfOk = function (g, art) {
     const f = this.w.fundMap[g]; if (!f) return { ok: false, why: 'Fondo non trovato' }; if (art === 6) return { ok: true }; let F; try { F = this.instFund(f); } catch (e) { return { ok: false, why: 'Composizione non disponibile' }; }
