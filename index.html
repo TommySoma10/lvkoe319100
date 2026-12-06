@@ -188,6 +188,7 @@ nav.tabs button[data-bd]:not([data-bd="0"])::after{content:attr(data-bd);positio
 html,body,button,a,.card,.li,.row,svg,nav,h1,h2,h3,small,b,span,div{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 input,textarea,select,[contenteditable],.sel{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
 button,a,.li,select,summary,[data-ad],[data-k],nav button{touch-action:manipulation}
+#q::placeholder{text-transform:none}
 
 </style>
 <div id="boot" style="position:fixed;inset:0;z-index:9000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:#eceee3;color:#222;font:600 22px Georgia,serif"><div>Mercato Vivo</div><div style="font:500 13px -apple-system,Helvetica,sans-serif;opacity:.6">Sto generando il mondo…</div></div><div id="app"></div>
@@ -286,7 +287,7 @@ M.CM = [
   { n: 'Cacao', tk: 'CACAO', u: 'tonn.', p: 5200, vol: 2.4, b: 0, gl: .8, grp: 2 },
   { n: 'Zucchero', tk: 'ZUCCHERO', u: 'tonn.', p: 520, vol: 1.6, b: .05, gl: .9, grp: 2 }
 ];
-M.VER = 'v3.5.1';
+M.VER = 'v3.6';
 M.CT = [
   { cur: 'EUR', n: 'Italia', bn: 'BTP', tkc: 'BTP', off: .15, base: 1.30, vol: 1.0, tn: [2, 5, 10, 30] },
   { cur: 'EUR', n: 'Germania', bn: 'Bund', tkc: 'BUN', off: -.25, base: 0, vol: .5, tn: [2, 5, 10, 30] },
@@ -2727,7 +2728,7 @@ M.taxOf = function (c) { return M.TAXC[c] || [.2, .2, .2, .25]; };
 
 M.Game = function (st, noSetup) {
   this.st = Object.assign({ seed: 1, level: 1, role: 'trader', years: 3, tax: true, maxLev: 3, name: 'Tu', scen: '' }, st);
-  if (this.st.ext === undefined && !noSetup) this.st.ext = 30;
+  if (this.st.ext === undefined && !noSetup) this.st.ext = 31;
   if (this.st.res === undefined) this.st.res = 'Italia'; this.applyTax();
   this.w = new M.World(this.st.seed, this.st.level, this.st.scen, this.st.ext, this.st.sz); M.refV = .25; M.refV64 = .2;
   this.w.mev = this.st.mev === undefined ? 1 : this.st.mev;
@@ -5027,8 +5028,8 @@ GP2.advCatalog = function (cat, o) {
   for (const g of w.gids) {
     const k = M.cls(g), a = w.A[g]; if (!a || !this.tradable(g)) continue;
     let ok = false, sub = '', m = {};
-    if (cat === 'etf' && k === 'e') { const f = w.fundMap[g]; const kind = f ? M.fundKind(f) : 'Azionario globale'; if (f1 && kind !== f1) continue; if (f2 && (f ? f.stars : 3) < +f2) continue; if (f4 && f && f.ter > f4 + 1e-9) continue; if ((o.f5 || o.f6 || o.f7) && !this.issFilterOk(g, o)) continue; ok = true; m = { star: f ? f.stars : 3, ter: f ? f.ter : 0 }; sub = kind + ' · ' + star(m.star) + (f ? ' · costo ' + f.ter.toFixed(2).replace('.', ',') + '%' : '') + (f && f.kind !== 'i' && this.issuerOf ? (() => { const R = this.issuerOf(g); return R ? ' · ' + R.n : ''; })() : ''); }
-    else if (cat === 'fund' && (k === 'm' || (k === 'u' && !(w.fundMap[g] && w.fundMap[g].closed)))) { const f = w.fundMap[g]; if (f1 && (f ? f.stars : 3) < +f1) continue; if (f2 && f && M.fundGroup(f) !== f2 && M.fundKind(f) !== f2 && !(f2 === 'Azionario globale' && f.kind === 'm' && f.rule && f.rule.u === 'all' && !f.rule.mix)) continue; if (f4 && f && f.ter > f4 + 1e-9) continue; if ((o.f5 || o.f6 || o.f7) && !this.issFilterOk(g, o)) continue; ok = true; m = { star: f ? f.stars : 3, ter: f ? f.ter : 0 }; sub = (f && f.style ? f.style : 'Fondo attivo') + ' · ' + star(m.star) + (f ? ' · costo ' + f.ter.toFixed(2).replace('.', ',') + '%' : '') + (f && f.kind !== 'i' && this.issuerOf ? (() => { const R = this.issuerOf(g); return R ? ' · ' + R.n : ''; })() : ''); }
+    if (cat === 'etf' && (k === 'e' || (k === 'u' && w.fundMap[g] && w.fundMap[g].kind === 'e' && !w.fundMap[g].closed))) { const f = w.fundMap[g]; const kind = f ? M.fundKind(f) : 'Azionario globale'; if (f1 && kind !== f1) continue; if (f2 && (f ? f.stars : 3) < +f2) continue; if (f4 && f && f.ter > f4 + 1e-9) continue; if ((o.f5 || o.f6 || o.f7) && !this.issFilterOk(g, o)) continue; ok = true; m = { star: f ? f.stars : 3, ter: f ? f.ter : 0 }; sub = kind + ' · ' + star(m.star) + (f ? ' · costo ' + f.ter.toFixed(2).replace('.', ',') + '%' : '') + (f && f.kind !== 'i' && this.issuerOf ? (() => { const R = this.issuerOf(g); return R ? ' · ' + R.n : ''; })() : ''); }
+    else if (cat === 'fund' && (k === 'm' || (k === 'u' && !(w.fundMap[g] && (w.fundMap[g].closed || w.fundMap[g].kind === 'e'))))) { const f = w.fundMap[g]; if (f1 && (f ? f.stars : 3) < +f1) continue; if (f2 && f && M.fundGroup(f) !== f2 && M.fundKind(f) !== f2 && !(f2 === 'Azionario globale' && f.kind === 'm' && f.rule && f.rule.u === 'all' && !f.rule.mix)) continue; if (f4 && f && f.ter > f4 + 1e-9) continue; if ((o.f5 || o.f6 || o.f7) && !this.issFilterOk(g, o)) continue; ok = true; m = { star: f ? f.stars : 3, ter: f ? f.ter : 0 }; sub = (f && f.style ? f.style : 'Fondo attivo') + ' · ' + star(m.star) + (f ? ' · costo ' + f.ter.toFixed(2).replace('.', ',') + '%' : '') + (f && f.kind !== 'i' && this.issuerOf ? (() => { const R = this.issuerOf(g); return R ? ' · ' + R.n : ''; })() : ''); }
     else if ((cat === 'govb' || cat === 'corpb') && k === 'b') {
       const b = w.bonds.find(x => x.gid === g); const gov = !b || b.corp < 0; if ((cat === 'govb') !== gov) continue; if (!b) continue; if (b.bill) continue;
       const T = Math.max(b.T, 0), ytm = w.bondYield(g); const ri = b.rat ? M.CRAT.indexOf(b.rat) : 0;
@@ -8834,6 +8835,54 @@ M.Game.prototype.sriW = function (g) { const v = this.sri(g); return v ? ' · ri
   GP.advOf0 = function (g) { const v = av0.call(this, g); if (this.w.ext < 30) return v; const S = this.mkStress(); return S ? v * (1 - .55 * S) : v; };
 })();
 
+/* ============ Mercato Vivo — filtro per nazione su fondi ed ETF ============
+   L'esposizione per nazione si calcola dai titoli e dalle obbligazioni in portafoglio. Il filtro mostra i prodotti con almeno il 75% in quella nazione. */
+(function () {
+  const GP = M.Game.prototype, LIM = .75;
+  M.GEO_LIST = [...new Set(M.EXCH.map(e => e.ct))].sort((a, b) => a.localeCompare(b, 'it'));
+  GP.fundGeo = function (g) {
+    const w = this.w, f = w.fundMap[g]; if (!f || !f.mem || !f.mem.length) return null; const b = (w.day / 64) | 0, c = f._geo; if (c && c.b === b && c.n === f.mem.length) return c.m;
+    const m = {}; let tot = 0; for (let j = 0; j < f.mem.length; j++) { const x = f.mem[j], wj = f.w ? f.w[j] : 0; if (!(wj > 0)) continue; let ct = null;
+      if (x < M.NS) { const e = M.EXCH[w.exch[x]]; ct = e ? e.ct : null; } else if (M.cls(x) === 'b') { const bd = w._bmap ? w._bmap.get(x) : (w._bmap = new Map(w.bonds.map(y => [y.gid, y]))).get(x); if (bd) { if (bd.corp >= 0 && w.exch && bd.corp < M.NS && M.EXCH[w.exch[bd.corp]]) ct = M.EXCH[w.exch[bd.corp]].ct; else if (M.CT[bd.ct]) ct = M.CT[bd.ct].n; } }
+      if (!ct) continue; m[ct] = (m[ct] || 0) + wj; tot += wj; }
+    if (tot <= 0) { f._geo = { b, n: f.mem.length, m: null }; return null; } for (const k in m) m[k] /= tot; f._geo = { b, n: f.mem.length, m }; return m;
+  };
+  GP.geoOk = function (g, ct) { const m = this.fundGeo(g); return !!(m && (m[ct] || 0) >= LIM); };
+  GP.geoTxt = function (g, ct) { const m = this.fundGeo(g); return m && m[ct] ? ct + ' ' + Math.round(m[ct] * 100) + '%' : ''; };
+  const opts = [['', 'Tutte']].concat(M.GEO_LIST.map(c => [c, c]));
+  for (const k of ['etf', 'fund']) if (M.ACF && M.ACF[k] && !M.ACF[k].some(x => x.k === 'f8')) M.ACF[k].push({ k: 'f8', n: 'Nazione (almeno 75%)', o: opts });
+  const ac = GP.advCatalog;
+  GP.advCatalog = function (cat, o) {
+    const L = ac.call(this, cat, o); if (!o || typeof o !== 'object' || !o.f8 || (cat !== 'etf' && cat !== 'fund')) return L;
+    const out = []; for (const x of L) { if (!this.geoOk(x.g, o.f8)) continue; x.sub = (this.geoTxt(x.g, o.f8) + ' · ' + x.sub); out.push(x); } return out;
+  };
+})();
+
+/* ============ Mercato Vivo — investire nei propri fondi (ext 31) ============
+   Il tuo investimento è capitale proprio: non entra nel patrimonio gestito (soglie di crescita, rating, ricavi).
+   Regole sui conflitti di interesse: detenzione minima di 6 mesi, finestra di blocco di 10 giorni dopo ogni modifica del fondo, comunicazione alla compliance di ogni operazione. */
+(function () {
+  const GP = M.Game.prototype; M.OWN_HOLD = 126; M.OWN_BLK = 10;
+  GP.ownOn = function () { return this.st.ext >= 31 && !!this.p.am; };
+  GP.ownIs = function (g) { const a = this.p.am; return !!(a && a.fd && a.fd[g] && a.funds.includes(g)); };
+  GP.ownBlk = function (g, n) { if (!this.ownOn() || !this.ownIs(g)) return; const d = this.p.am.fd[g]; d.bo = Math.max(d.bo || 0, this.w.day + (n || M.OWN_BLK)); };
+  GP.ownLog = function (g) { const a = this.p.am; return ((a.pers || []).filter(x => x.g === g)); };
+  const o0 = GP.order;
+  GP.order = function (g, qty, quiet) {
+    if (!this.ownOn() || this._force || !this.ownIs(g)) return o0.call(this, g, qty, quiet);
+    const a = this.p.am, d = a.fd[g], day = this.w.day; a.own = a.own || {}; const O = a.own[g] = a.own[g] || { t0: -1e9 }; const f = this.w.fundMap[g];
+    if (d.bo && d.bo > day) return { ok: false, msg: 'Finestra di blocco: hai appena modificato ' + f.name + ', non puoi operare a titolo personale per altri ' + (d.bo - day) + ' giorni' };
+    if (qty < 0) { const left = O.t0 + M.OWN_HOLD - day; if (left > 0) return { ok: false, msg: 'Detenzione minima di 6 mesi sui fondi che gestisci: ancora ' + Math.ceil(left) + ' giorni' }; }
+    const r = o0.call(this, g, qty, quiet);
+    if (r && r.ok) { if (qty > 0) O.t0 = day; a.pers = a.pers || []; a.pers.unshift({ d: day, g, s: qty > 0 ? 'b' : 's', v: Math.abs(r.val || 0) }); if (a.pers.length > 60) a.pers.length = 60; if (!quiet) this.say('Operazione sul tuo fondo ' + f.name + ' comunicata alla compliance (' + M.f.eur(Math.abs(r.val || 0)) + ')', 'mid'); }
+    return r;
+  };
+  const cf = GP.createFund; GP.createFund = function (spec) { const r = cf.call(this, spec); if (r && r.ok) this.ownBlk(r.gid, M.OWN_BLK); return r; };
+  const ew = GP.editFundWeights; GP.editFundWeights = function (gid) { const r = ew.apply(this, arguments); if (r && r.ok) this.ownBlk(gid, M.OWN_BLK); return r; };
+  if (GP.rbApply) { const ra = GP.rbApply; GP.rbApply = function (g) { const r = ra.apply(this, arguments); this.ownBlk(g, M.OWN_BLK); return r; }; }
+  GP.ownVal = function (g) { const x = this.p.pos[g]; return x ? x.q * this.w.PX[g] : 0; };
+})();
+
 /* ============ Mercato Vivo — interfaccia (parte A: base, mercato, scheda titolo) ============ */
 const $ = (s, r) => (r || document).querySelector(s);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -8965,7 +9014,7 @@ function viewMarket() {
   if (ui.cls === 'mc') return h + viewMacro();
   if (ui.cls === 'bo') return h + viewExchanges();
   if (ui.cls === 's') h += `<button class="btn ac blk" data-scr style="margin-bottom:8px">🔎 Screener dettagliato (PE, dividendi, borsa, andamento…)</button>`;
-  h += `<div class="row" style="margin-bottom:8px"><input class="inp" id="q" placeholder="Cerca nome o ticker…" value="${esc(ui.q)}" autocomplete="off" autocapitalize="off">`;
+  h += `<div class="row" style="margin-bottom:8px"><input class="inp" id="q" placeholder="Cerca nome o ticker…" value="${esc(ui.q)}" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" style="text-transform:uppercase">`;
   if (ui.cls === 's') h += `<select class="inp" id="sort" style="width:auto;flex:none"><option value="cap">Capitaliz.</option><option value="day">Oggi</option><option value="1m">1 mese</option><option value="1y">1 anno</option><option value="st">Rating</option><option value="pe">PE</option><option value="div">Dividendo</option><option value="3m">3 mesi</option><option value="6m">6 mesi</option></select>`;
   if (ui.cls === 'i' || ui.cls === 'w' || ui.cls === 'y') h += `<select class="inp" id="sort2" style="width:auto;flex:none"><option value="">Ordine</option><option value="1y"${ui.sort2 === '1y' ? ' selected' : ''}>Rendimento 1 anno</option><option value="1m"${ui.sort2 === '1m' ? ' selected' : ''}>1 mese</option>${ui.cls !== 'y' ? `<option value="pe"${ui.sort2 === 'pe' ? ' selected' : ''}>P/E</option>` : ''}</select>`;
   h += '</div>';
@@ -8986,9 +9035,9 @@ function viewMarket() {
     if (SO.length) h += `<div class="grid2" style="margin-bottom:8px;align-items:end">${sel('sort', 'Ordina per', SO.map(([k, n]) => [k, n]), MF.sort)}${MF.sort !== 'def' && MF.sort !== 'n' ? `<button class="btn ghost" style="height:40px" data-mfdir="1">${ed > 0 ? '↑ Dal più basso' : '↓ Dal più alto'}</button>` : '<span></span>'}</div>`;
     if (FL.length) h += `<div class="grid2" style="margin-bottom:8px">${FL.map(F2 => sel(F2.k, F2.n, F2.o, MF[F2.k])).join('')}</div>`;
     if ((mcat === 'etf' || mcat === 'fund') && G.issuers) { const kd = mcat === 'etf' ? 'e' : 'm', rm = G.ratingMap(), op = [['', 'Tutte']]; const L = G.issuers().map(R => ({ R, n: G.issuerFunds(R.id).filter(g => { const f = G.w.fundMap[g]; return f && f.kind === kd; }).length })).filter(x => x.n > 0).sort((x, y) => x.R.n.localeCompare(y.R.n, 'it')); const live = G.p.am && G.p.am.riv ? G.p.am.riv : null; if (G.p.am && G.p.am.funds.some(g => G.w.fundMap[g] && G.w.fundMap[g].kind === kd)) op.push(['me', 'La tua società']); for (const x of L) { const lv = live && live.find(y => y.id === x.R.id); op.push([String(x.R.id), (lv ? lv.n : x.R.n) + ' · ' + '★'.repeat(rm[x.R.id] || 3) + ' · ' + x.n + (M.ISST && M.ISST[x.R.t] ? ' · ' + M.ISST[x.R.t].toLowerCase() : '')]); } h += `<div class="grid2" style="margin-bottom:8px">${sel('f5', 'Rating società', [['', 'Tutti'], ['3', '★3+'], ['4', '★4+'], ['5', '★5']], MF.f5)}${sel('f6', 'Società emittente', op, MF.f6)}${mcat === 'fund' && G.w.ext >= 10 ? sel('f7', 'Tipo di prodotto', [['', 'Tutti'], ['fc', 'Fondi comuni'], ['ul', 'Polizze unit-linked'], ['gs', 'Gestioni separate'], ['fp', 'Fondi pensione']], MF.f7) : ''}</div>`; }
-    if (MF.f1 || MF.f2 || MF.f3 || MF.f4 || MF.f5 || MF.f6 || MF.f7 || MF.fy) h += `<button class="btn ghost sm" style="margin-bottom:8px" data-mfreset="1">✕ Azzera i filtri</button>`;
+    if (MF.f1 || MF.f2 || MF.f3 || MF.f4 || MF.f5 || MF.f6 || MF.f7 || MF.f8 || MF.fy) h += `<button class="btn ghost sm" style="margin-bottom:8px" data-mfreset="1">✕ Azzera i filtri</button>`;
   }
-  let ids = mcat ? (() => { const L = G.advCatalog(mcat, { sort: mx.sort, dir: mx.dir, f1: mx.f1, f2: mx.f2, f3: mx.f3, f4: mx.f4, f5: mx.f5, f6: mx.f6, f7: mx.f7, fy: mx.fy }); for (const x of L) catRow[x.g] = x; return L.map(x => x.g); })() : listFor(ui.cls); const q = ui.q.trim().toLowerCase();
+  let ids = mcat ? (() => { const L = G.advCatalog(mcat, { sort: mx.sort, dir: mx.dir, f1: mx.f1, f2: mx.f2, f3: mx.f3, f4: mx.f4, f5: mx.f5, f6: mx.f6, f7: mx.f7, f8: mx.f8, fy: mx.fy }); for (const x of L) catRow[x.g] = x; return L.map(x => x.g); })() : listFor(ui.cls); const q = ui.q.trim().toLowerCase();
   if (q) ids = ids.filter(g => { const a = w.A[g]; return a.name.toLowerCase().includes(q) || a.tk.toLowerCase().includes(q); });
   if (ui.cls === 's') {
     if (ui.sec >= 0) ids = ids.filter(g => g >= M.RANGE.P[0] ? M.CTYPES[G.p.companies.find(c => c.gid === g).type].sec === ui.sec : w.sec[g] === ui.sec);
@@ -9012,6 +9061,7 @@ function viewMarket() {
   } else if (ui.cls === 'i' || ui.cls === 'y') ids.sort((x, y) => x - y);
   if ((ui.cls === 'i' || ui.cls === 'w' || ui.cls === 'y') && ui.sort2) { const s2 = ui.sort2, kf = g => s2 === 'pe' ? (() => { const p = G.peOf(g); return p === null ? 1e9 : p; })() : -w.ret(g, s2 === '1y' ? 252 : 21); const sc2 = new Map(ids.map(g => [g, kf(g)])); ids.sort((a, b) => sc2.get(a) - sc2.get(b) || a - b); }
 
+  if ((ui.cls === 'e' || ui.cls === 'm') && G.p.am && G.p.am.funds && G.p.am.funds.length) { const kd = ui.cls === 'e' ? 'e' : 'm', mine = G.p.am.funds.filter(g => { const f = w.fundMap[g]; return f && !f.closed && f.kind === kd && ids.includes(g); }); if (mine.length) { const ms = new Set(mine); ids = mine.concat(ids.filter(g => !ms.has(g))); } }
   const tot = ids.length, lim = ui.page * 50; const shown = ids.slice(0, lim);
   h += (ui.cls === 'y' ? `<div class="note">Comprare una valuta significa tenerla: guadagni se si rafforza sull'euro e perdi se si indebolisce. Le azioni, le obbligazioni, le materie prime e le cripto estere risentono dello stesso cambio. Il dollaro e il franco di solito salgono nei crolli, le valute emergenti scendono.</div>` : '') + `<div class="note">${tot} ${tot === 1 ? 'strumento' : 'strumenti'}</div><div class="card list" style="padding:4px 12px">` + (shown.length ? shown.map(g => assetRow(g, ui.cls === 's' ? stockMetric(g, ui.sort) : (catRow[g] ? catMetric(catRow[g], mx.sort, ui.cls) : undefined))).join('') : '<div class="note" style="padding:14px 0">Nessun risultato. ' + (ui.cls === 'w' ? 'Aggiungi titoli ai preferiti con la stella nella scheda.' : mcat && (mx.f1 || mx.f2 || mx.f3 || mx.f4) ? (mx.f3 && mx.f3 !== 'acc' && !G.w.funds.some(f => f.dist) ? 'Questa partita è stata creata con una versione vecchia e non ha strumenti a distribuzione: iniziane una nuova per averli. ' : '') + 'Prova ad allentare un filtro o premi «Azzera i filtri».' : '') + '</div>') + '</div>';
   if (tot > lim) h += `<button class="btn ghost blk" data-more>Mostra altri (${tot - lim})</button>`;
@@ -10540,7 +10590,7 @@ function openProspect(id) {
 function openCatalog(cid, o) {
   o = o || {}; const S0 = { cat: 'etf', sec: -1, sort: 'def', dir: 0, f1: '', f2: '', pg: 0, q: '' };
   openSheet(o.from ? 'Sposta in…' : 'Scegli uno strumento', S => {
-    Object.assign(S, S.st || (S.st = S0)); const st = S.st; let L = st.cat === 'fav' ? [].concat(...M.ACATS.map(([k]) => G.advCatalog(k, {}))).filter(x => G.p.watch.includes(x.g)) : G.advCatalog(st.cat, { sec: st.sec, sort: st.sort, dir: st.dir, f1: st.f1, f2: st.f2, f3: st.f3, f4: st.f4, f5: st.f5, f6: st.f6, f7: st.f7, fy: st.fy }); const q = st.q.trim().toLowerCase(); if (q) L = L.filter(x => x.name.toLowerCase().includes(q) || (x.tk || '').toLowerCase() === q);
+    Object.assign(S, S.st || (S.st = S0)); const st = S.st; let L = st.cat === 'fav' ? [].concat(...M.ACATS.map(([k]) => G.advCatalog(k, {}))).filter(x => G.p.watch.includes(x.g)) : G.advCatalog(st.cat, { sec: st.sec, sort: st.sort, dir: st.dir, f1: st.f1, f2: st.f2, f3: st.f3, f4: st.f4, f5: st.f5, f6: st.f6, f7: st.f7, f8: st.f8, fy: st.fy }); const q = st.q.trim().toLowerCase(); if (q) L = L.filter(x => x.name.toLowerCase().includes(q) || (x.tk || '').toLowerCase() === q);
     const per = 25, np = Math.max(1, Math.ceil(L.length / per)); st.pg = Math.min(st.pg, np - 1); const page = L.slice(st.pg * per, st.pg * per + per);
     let h = `<div class="chips" style="flex-wrap:wrap">${[['fav', '★ Preferiti (' + G.p.watch.length + ')']].concat(M.ACATS).map(([k, n]) => aChip('catc', k, st.cat === k, n)).join('')}</div>`;
     if (st.cat === 'stock') h += `<div class="chips" style="flex-wrap:wrap"><button class="chip ${st.sec < 0 ? 'on' : ''}" data-ad="cats" data-a="-1">Tutti i settori</button>${M.SECT.map((s, i) => aChip('cats', i, st.sec === i, s.n)).join('')}</div>`;
@@ -10695,8 +10745,8 @@ function advAct(t) {
   if (k === 'invres') { const c = G.p.adv.clients.find(x => x.id === +a); if (c) { const L = G.advLiq(c), c0 = c.cash; G.advTrade(c, +d.b, L.free); const n = c0 - c.cash; if (n > 0) { c.sat = Math.min(100, c.sat + 2); toast('Investiti ' + F.big(n) + ' per ' + c.name.split(' ')[0]); } else toast('Niente da investire'); aRe(); } return true; }
   if (k === 'invfree') { const c = G.p.adv.clients.find(x => x.id === +a); if (c) { const n = G.advInvestFree(c); if (n > 0) { c.sat = Math.min(100, c.sat + 2); toast('Investiti ' + F.big(n) + ' per ' + c.name.split(' ')[0]); } else toast('Niente da investire oltre al fondo emergenza'); aRe(); } return true; }
   if (k === 'cat2') { openCatalog(+a, { from: +d.b }); return true; }
-  if (k === 'catc') { if (top && top.st) { top.st.cat = a; top.st.sec = -1; top.st.pg = 0; top.st.sort = 'def'; top.st.dir = 0; top.st.f1 = ''; top.st.f2 = ''; top.st.f3 = ''; top.st.f4 = ''; top.st.f5 = ''; top.st.f6 = ''; top.st.f7 = ''; top.st.fy = ''; top.render(); } return true; }
-  if (k === 'catx') { if (top && top.st) { for (const q of ['f1', 'f2', 'f3', 'f4', 'f5', 'f6', 'f7', 'fy', 'q']) top.st[q] = ''; top.st.sec = -1; top.st.pg = 0; top.render(); } return true; }
+  if (k === 'catc') { if (top && top.st) { top.st.cat = a; top.st.sec = -1; top.st.pg = 0; top.st.sort = 'def'; top.st.dir = 0; top.st.f1 = ''; top.st.f2 = ''; top.st.f3 = ''; top.st.f4 = ''; top.st.f5 = ''; top.st.f6 = ''; top.st.f7 = ''; top.st.f8 = ''; top.st.fy = ''; top.render(); } return true; }
+  if (k === 'catx') { if (top && top.st) { for (const q of ['f1', 'f2', 'f3', 'f4', 'f5', 'f6', 'f7', 'f8', 'fy', 'q']) top.st[q] = ''; top.st.sec = -1; top.st.pg = 0; top.render(); } return true; }
   if (k === 'cats') { if (top && top.st) { top.st.sec = +a; top.st.pg = 0; top.render(); } return true; }
   if (k === 'cats2') { if (top && top.st) { const S1 = top.st; const SO = M.ASORT[S1.cat] || [], cur = SO.find(x => x[0] === a); if (S1.sort === a && a !== 'def') S1.dir = -(S1.dir || (cur ? cur[2] : 1)); else { S1.sort = a; S1.dir = 0; } S1.pg = 0; top.render(); } return true; }
   if (k === 'catd') { if (top && top.st) { const S1 = top.st, SO = M.ASORT[S1.cat] || [], cur = SO.find(x => x[0] === S1.sort) || SO[0]; S1.dir = -(S1.dir || (cur ? cur[2] : 1)); S1.pg = 0; top.render(); } return true; }
@@ -11574,9 +11624,17 @@ function dgFundHtml(g) {
   else h += `<div class="note" style="margin:0 0 6px">Gli ETF si gestiscono da soli: il gestore conta per i fondi attivi.</div>`;
   const fit = d.tg ? G.dgFit(g, d.tg) : 1;
   h += `<div class="note" style="margin:10px 0 4px">Pubblico di riferimento${d.tg ? ': <b class="' + (fit >= 1 ? 'up' : 'dn') + '">' + (fit >= 1 ? '+' : '−') + Math.abs(Math.round((fit - 1) * 100)) + '% di raccolta</b> per come si adatta al prodotto' : ' non scelto'}</div><div class="chips" style="flex-wrap:wrap;overflow:visible"><button class="chip ${!d.tg ? 'on' : ''}" data-dg="tg|${g}|">Nessuno</button>${Object.keys(M.DG_TG).map(k => `<button class="chip ${d.tg === k ? 'on' : ''}" data-dg="tg|${g}|${k}">${M.DG_TG[k]}</button>`).join('')}</div></div>`;
-  h += dsFundHtml(g);
+  h += dsFundHtml(g); h += ownFundHtml(g);
   h += dgRbHtml(g);
   return h;
+}
+function ownFundHtml(g) {
+  if (!G.ownOn || !G.ownOn() || !G.ownIs(g)) return ''; const a = G.p.am, d = a.fd[g], v = G.ownVal(g), day = G.w.day, O = (a.own || {})[g], lock = O ? Math.max(0, Math.ceil(O.t0 + M.OWN_HOLD - day)) : 0, bo = d.bo && d.bo > day ? d.bo - day : 0, L = G.ownLog(g).slice(0, 4);
+  let h = '<h3>Il tuo investimento nel fondo</h3><div class="card"><div class="kv"><small>Capitale proprio</small><b>' + M.f.eur(v) + '</b></div><div class="note">Sono soldi tuoi: non contano nel patrimonio gestito dai clienti, né per le soglie di crescita e il rating, e non portano ricavi alla società. Sono conflitti di interesse regolati: detenzione minima di 6 mesi, blocco di 10 giorni dopo ogni modifica del fondo, ogni operazione è comunicata alla compliance.</div>';
+  if (v > 0 && lock > 0) h += '<div class="note" style="color:var(--dn)">Non puoi vendere per altri ' + lock + ' giorni (detenzione minima).</div>';
+  if (bo > 0) h += '<div class="note" style="color:var(--dn)">Finestra di blocco: nessuna operazione personale per altri ' + bo + ' giorni.</div>';
+  if (L.length) h += '<div class="note" style="margin-top:6px">Comunicazioni alla compliance: ' + L.map(x => M.fmtDate(G.w.dates[x.d]).slice(0, 6) + ' ' + (x.s === 'b' ? 'acquisto' : 'vendita') + ' ' + M.f.eur(x.v)).join(' · ') + '</div>';
+  return h + '</div>';
 }
 function dsFundHtml(g) {
   if (!G.dsOn || !G.dsOn()) return ''; const f = G.w.fundMap[g], ds = G.dsGet(g); if (!ds) return ''; const a = G.p.am, d = a.fd[g], sri = G.sri(g), pc = x => Math.round(x * 100) + '%';
