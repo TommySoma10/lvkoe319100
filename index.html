@@ -286,7 +286,7 @@ M.CM = [
   { n: 'Cacao', tk: 'CACAO', u: 'tonn.', p: 5200, vol: 2.4, b: 0, gl: .8, grp: 2 },
   { n: 'Zucchero', tk: 'ZUCCHERO', u: 'tonn.', p: 520, vol: 1.6, b: .05, gl: .9, grp: 2 }
 ];
-M.VER = 'v3.2';
+M.VER = 'v3.5';
 M.CT = [
   { cur: 'EUR', n: 'Italia', bn: 'BTP', tkc: 'BTP', off: .15, base: 1.30, vol: 1.0, tn: [2, 5, 10, 30] },
   { cur: 'EUR', n: 'Germania', bn: 'Bund', tkc: 'BUN', off: -.25, base: 0, vol: .5, tn: [2, 5, 10, 30] },
@@ -1457,6 +1457,7 @@ W.stepFund = function (f) {
   const rc = this.cashRet; R += f.cashW * rc;
   let Rx = R; if (this.ext >= 21 && f.prod === 'gs') { f.sm = (f.sm || 0) + (R - (f.sm || 0)) / 126; Rx = f.sm; } else if (this.ext >= 23 && f.prod === 'peq') { f.sm = (f.sm || 0) + (R - (f.sm || 0)) / 100; Rx = f.sm; } // private equity: valutazioni a stima, aggiornate con ritardo di qualche trimestre // gestione separata: rendimento retrocesso lentamente (valutazione al costo storico)
   let nr = Rx - f.ter / 100 / 252 + f.alpha / 100 / 252 + (f.noise && !(this.ext >= 21 && f.prod === 'gs') && !(this.ext >= 23 && f.prod === 'peq') ? f.noise * (f.m10 ? this.rngF.nc() : this.rng.nc()) : 0);
+  if (this.ext >= 28 && f.owner === 'sys' && f.noise > 0 && f.prod !== 'gs' && f.prod !== 'peq') { f.a2 = (f.a2 || 0) * (1 - 1 / 504) + .126 * (f.m10 ? this.rngF.nc() : this.rng.nc()); nr += f.a2 / 100 / 252; } // extra rendimento che si esaurisce: i migliori di un periodo tendono a rientrare nella media
   if (this.ext >= 23) {
     if (f.prod === 'fp') nr *= .82; // i rendimenti dei fondi pensione sono netti dell'imposta sostitutiva (20%, 12,5% sui titoli di Stato)
     if (f.pf > 0) { const g1 = f.gid; if (f.hwm === undefined) f.hwm = this.PX[g1]; f.hwm *= 1 + (f.hr || 0) / 252; const p1 = this.PX[g1] * (1 + nr); if (p1 > f.hwm) { const p2 = p1 - f.pf * (p1 - f.hwm); nr = p2 / this.PX[g1] - 1; f.hwm = p2; } } // commissione di performance/carry: solo sopra il massimo storico (e l'eventuale rendimento minimo)
@@ -2128,7 +2129,7 @@ WP10.mkDef = function (r, R, kind, fam) {
   if (fam === 'pip') { name = sh + ' ' + v[0].replace(/^Comparto /, 'PIP '); prod = 'fp'; } else if (fam === 'ul') { name = sh + ' ' + v[0]; prod = 'ul'; } else if (fam === 'gs') { name = sh + ' ' + v[0]; prod = 'gs'; } else if (fam === 'fp') { name = sh + ' ' + v[0]; prod = 'fp'; } else if (fam === 'hdg' || fam === 'peq') { name = sh + ' ' + v[0]; prod = fam; } else { name = sh + ' ' + v[0] + (act ? '' : ' ETF'); prod = act ? 'fc' : 'etf'; }
   let dist = F.D || (r.c(.1) ? [4, 2, 1][r.i(3)] : 0); if (fam === 'ul' || fam === 'gs' || fam === 'fp' || fam === 'pip' || fam === 'hdg' || fam === 'peq') dist = 0; if (/Mensile/.test(v[0])) dist = 12; else if (/Trimestrale/.test(v[0])) dist = 4; else if (F.D && dist === 12 && r.c(.25)) dist = 4;
   if (dist && !act) name += ' (Dist.)'; else if (dist && act && r.c(.6)) { }
-  const sk = R.sk === undefined ? .55 : R.sk; const alpha = act ? (sk - .55) * 3.2 + r.nc() * .9 - .35 : 0;
+  const sk = R.sk === undefined ? .55 : R.sk; const alpha = act ? (this.ext >= 28 ? (sk - .55) * 1.5 + r.nc() * .6 - 1.05 : (sk - .55) * 3.2 + r.nc() * .9 - .35) : 0;
   if (this.ext >= 22 && prod === 'fp') { // costi calibrati sull'ISC COVIP a 10 anni: negoziali ~0,5%, casse e preesistenti più bassi, aperti ~1,4%, PIP ~2,2%; il garantito costa di più
     const sb = R.t === 'prev' ? (/^Cassa/.test(R.n) ? 'cassa' : /^Previdenza/.test(R.n) ? 'aperto' : 'neg') : 'pip', rg = { neg: [.25, .55], cassa: [.12, .4], aperto: [.9, 1.7], pip: [1.6, 2.7] }[sb];
     ter = r.r(rg[0], rg[1]) + (v[2] === 'gar' ? (sb === 'pip' || sb === 'aperto' ? .15 : .2) : /Obbligazionario Puro/.test(v[0]) ? -.08 : 0); }
@@ -2726,7 +2727,7 @@ M.taxOf = function (c) { return M.TAXC[c] || [.2, .2, .2, .25]; };
 
 M.Game = function (st, noSetup) {
   this.st = Object.assign({ seed: 1, level: 1, role: 'trader', years: 3, tax: true, maxLev: 3, name: 'Tu', scen: '' }, st);
-  if (this.st.ext === undefined && !noSetup) this.st.ext = 27;
+  if (this.st.ext === undefined && !noSetup) this.st.ext = 30;
   if (this.st.res === undefined) this.st.res = 'Italia'; this.applyTax();
   this.w = new M.World(this.st.seed, this.st.level, this.st.scen, this.st.ext, this.st.sz); M.refV = .25; M.refV64 = .2;
   this.w.mev = this.st.mev === undefined ? 1 : this.st.mev;
@@ -2827,7 +2828,7 @@ GP.order = function (g, qty, quiet) {
     const close = Math.min(Math.abs(qty), Math.abs(q0)); realized += q0 > 0 ? (q.pe - pos.c) * close : (pos.c - q.pe) * close;
     pos.q = q0 + qty; const open = Math.abs(qty) - close; if (open > 1e-12) { pos.q = Math.sign(qty) * open; pos.c = q.pe; }
   }
-  p.cash = cash1; p.realY += realized; p.feesPaid += q.fee; p.press[g] = Math.min(1.5, (p.press[g] || 0) + q.imp * 6);
+  p.cash = cash1; p.realY += realized; if (this.txBk) this.txBk(g, realized - (0)); p.feesPaid += q.fee; p.press[g] = Math.min(1.5, (p.press[g] || 0) + q.imp * 6);
   if (Math.abs(pos.q) < 1e-9) delete p.pos[g]; else p.pos[g] = pos;
   this.dirty = true; if (M.cls(g) === 's') this.corpCheck(g);
   if (!quiet) this.say((qty > 0 ? 'Acquisto ' : 'Vendita ') + M.f.q(Math.abs(qty)) + ' ' + this.tkOf(g) + ' a ' + M.f.px(q.pe) + ' (' + M.f.eur(q.val) + ')', 'mid');
@@ -2979,7 +2980,7 @@ GP.tick = function () {
     const x = p.pos[g], gi = +g, c = M.cls(gi);
     if (c === 's' || ((c === 'e' || c === 'm') && w.fundMap[gi] && w.fundMap[gi].dist)) { const d = w.DIV[gi]; if (d > 0) { const v = x.q * d * (1 - (tx ? TAXDIV : 0)); if (this.divCredit && c === 's') this.divCredit(gi, v); else p.cash += v; p.divRecv += v; this.fyAdd('dv', x.q * d); if (tx) this.fyAdd('dt', x.q * d * TAXDIV); } }
     else if (c === 'y') { const cu = w.A[gi].cu, cv = x.q * w.PX[gi] * (w.cb[cu] - w.pol) / 100 / 252; const v = cv > 0 ? cv * (1 - (tx ? TAXDIV : 0)) : cv; p.cash += v; p.divRecv += v; if (cv > 0) { this.fyAdd('cp', cv); if (tx) this.fyAdd('ct', cv * TAXDIV); } }
-    else if (c === 'b') { const cp = w.CPN[gi] * x.q * (1 - (tx ? TAXBOND : 0)); p.cash += cp; p.divRecv += cp; this.fyAdd('cp', cp / (1 - (tx ? TAXBOND : 0))); if (tx) this.fyAdd('ct', cp / (1 - TAXBOND) * TAXBOND); }
+    else if (c === 'b') { const tb = (this.bondRate && this.bondRate(gi, TAXBOND, TAXCG)) || TAXBOND; const cp = w.CPN[gi] * x.q * (1 - (tx ? tb : 0)); p.cash += cp; p.divRecv += cp; this.fyAdd('cp', cp / (1 - (tx ? tb : 0))); if (tx) this.fyAdd('ct', cp / (1 - tb) * tb); }
   }
   for (const gi of w.redeemed) { const x = p.pos[gi]; if (x) { const v = x.q * 100; p.cash += v; p.realY += (100 - x.c) * x.q; delete p.pos[gi]; this.say('Rimborsato ' + this.nameOf(gi) + ': ' + M.f.eur(v), 'up'); } }
   this.derTick();
@@ -8666,6 +8667,173 @@ M.Res = (function () {
   };
 })();
 
+/* ============ Mercato Vivo — distribuzione all'italiana (ext 28) ============
+   Retrocessioni a banche e reti (quota del costo annuo che va a chi vende il fondo), commissione di ingresso, indicatore di rischio da 1 a 7 (come sul KID),
+   categoria di sostenibilità europea (articoli 6, 8 e 9 del regolamento SFDR). */
+(function () {
+  const GP = M.Game.prototype, clp = M.clamp;
+  M.DS_RT = { fc: .45, ul: .55, gs: .5, fp: .1, hdg: .3, peq: .2 }; M.DS_SF = { 6: 'Art. 6', 8: 'Art. 8', 9: 'Art. 9' };
+  GP.dsOn = function () { return this.st.ext >= 28 && this.dgOn(); };
+  GP.dsDef = function (f) { return f.kind === 'e' ? { rt: 0, en: 0, sf: 6 } : { rt: M.DS_RT[f.prod] !== undefined ? M.DS_RT[f.prod] : .45, en: f.prod === 'fc' ? .01 : 0, sf: 6 }; };
+  GP.dsGet = function (g) { const d = this.p.am.fd[g], f = this.w.fundMap[g]; if (!d || !f) return null; if (!d.ds) d.ds = this.dsDef(f); return d.ds; };
+  /* indicatore sintetico di rischio: classi di volatilità annua del KID (0,5 - 5 - 12 - 20 - 30 - 80 %) */
+  GP.sri = function (g) {
+    const a = this.p.am; a.sri = a.sri || {}; const c = a.sri[g], day = this.w.day; if (c && day - c.d < 21) return c.v; const x = this.instVol(g); let v = null;
+    if (x !== null && isFinite(x)) { const vol = x * 100; v = vol < .5 ? 1 : vol < 5 ? 2 : vol < 12 ? 3 : vol < 20 ? 4 : vol < 30 ? 5 : vol < 80 ? 6 : 7; }
+    a.sri[g] = { d: day, v }; return v;
+  };
+  GP.dsSfOk = function (g, art) {
+    const f = this.w.fundMap[g]; if (!f) return { ok: false, why: 'Fondo non trovato' }; if (art === 6) return { ok: true }; let F; try { F = this.instFund(f); } catch (e) { return { ok: false, why: 'Composizione non disponibile' }; }
+    if (!['eq', 'mix', 'flx'].includes(F.cat) && !(F.cat === 'bond' && art === 8)) return { ok: false, why: 'Vale per fondi azionari, bilanciati o flessibili' };
+    if (art === 8 && F.en > .03) return { ok: false, why: 'Energia fossile al ' + M.f.n1(F.en * 100) + '%: il limite è 3%' };
+    if (art === 9 && (F.en > 0 || F.s < .5 || (f.n || f.mem.length) > 80)) return { ok: false, why: 'Serve zero fossile, almeno il 50% in azioni e un portafoglio selezionato (fino a 80 titoli)' }; return { ok: true };
+  };
+  GP.dsSet = function (g, o) {
+    if (!this.dsOn()) return { ok: false, msg: 'Non disponibile' }; const ds = this.dsGet(g), f = this.w.fundMap[g]; if (!ds) return { ok: false, msg: 'Fondo non trovato' }; if (f.kind === 'e' && (o.rt || o.en)) return { ok: false, msg: 'Gli ETF si comprano in borsa: niente retrocessioni né commissione di ingresso' };
+    if (o.rt !== undefined) ds.rt = clp(Math.round(o.rt * 20) / 20, 0, .7); if (o.en !== undefined) ds.en = clp(Math.round(o.en * 200) / 200, 0, .03);
+    if (o.sf !== undefined) { const c = this.dsSfOk(g, o.sf); if (!c.ok) return { ok: false, msg: c.why }; ds.sf = o.sf; ds.sfD = this.w.day; } this.dirty = true; return { ok: true };
+  };
+  GP.dsChan = function (d) { const s = d.sa; if (!s || !(d.aum > 0)) return .8; return clp(((s.ind || 0) + (s.adv || 0)) / d.aum, 0, 1); };
+  GP.dsMult = function (g) { // effetto di retrocessioni, commissione di ingresso e categoria sulla raccolta
+    const f = this.w.fundMap[g], ds = this.dsGet(g); if (!ds || f.kind === 'e') return 1; const base = M.DS_RT[f.prod] !== undefined ? M.DS_RT[f.prod] : .45;
+    return clp(1 + .9 * (ds.rt - base), .5, 1.5) * (1 - 5 * ds.en) * (ds.sf === 9 ? 1.1 : ds.sf === 8 ? 1.05 : 1);
+  };
+  const ad1 = GP.amDay;
+  GP.amDay = function () {
+    const a = this.p.am; if (!a || !this.dsOn()) return ad1.call(this); const pre = {}; for (const g of a.funds) { const d = a.fd[g]; if (d) pre[g] = d.flows || 0; }
+    ad1.call(this); let cost = 0;
+    for (const g of a.funds) {
+      const d = a.fd[g], f = this.w.fundMap[g]; if (!d || !f || f.kind === 'e') continue; const ds = this.dsGet(g), dF = (d.flows || 0) - pre[g], ch = this.dsChan(d);
+      if (dF > 0) { const x = dF * (this.dsMult(g) - 1) * (.35 + .65 * ch); d.aum = Math.max(0, d.aum + x); d.flows += x; }
+      const c = d.aum * f.ter / 100 / 252 * ds.rt * ch; if (c > 0) { cost += c; d.retro = (d.retro || 0) + c; }
+    }
+    if (cost > 0) { a.cash -= cost; a.acc.cost += cost; a.retroTot = (a.retroTot || 0) + cost; }
+    if (this.w.day % 63 === 0) for (const g of a.funds) { const ds = a.fd[g] && a.fd[g].ds; if (ds && ds.sf > 6 && !this.dsSfOk(g, ds.sf).ok) { const nm = this.w.fundMap[g].name; ds.sf = 6; a.rep = Math.max(0, (a.rep || 0) - 3); this.say(nm + ' non rispetta più i criteri dichiarati: ritorna in articolo 6 e perdi reputazione (rischio di greenwashing)', 'dn'); } }
+  };
+  const fit1 = GP.dgFit;
+  GP.dgFit = function (g, k) { let s = fit1.call(this, g, k); if (this.st.ext < 28 || !k) return s; const v = this.sri(g); if (v) { if (k === 'ind' && v >= 6) s *= .8; else if (k === 'ind' && v <= 2) s *= 1.04; if (k === 'co' && v >= 5) s *= .85; } return clp(s, .7, 1.35); };
+})();
+// indicatore di rischio dei fondi del catalogo, mostrato accanto al patrimonio
+M.Game.prototype.sriW = function (g) { const v = this.sri(g); return v ? ' · rischio ' + v + '/7' : ''; };
+
+/* ============ Mercato Vivo — flussi più umani, capacità dei fondi, storia delle società, rischi del team (ext 29) ============
+   1. Chi investe insegue il rendimento con ritardo (guarda l'ultimo anno finito da un trimestre) e nelle crisi i riscatti arrivano insieme: peggio per i fondi rischiosi e per i risparmiatori.
+   2. Un fondo azionario troppo grande rende meno: ogni strategia ha una capacità oltre la quale l'extra-rendimento si consuma.
+   3. Quando un rivale viene assorbito o chiude, i suoi fondi passano a chi lo rileva e la storia resta scritta nella scheda.
+   4. I gestori bravi e pagati poco ricevono offerte dai rivali (puoi trattenerli o lasciarli andare, e i clienti li seguono) e ogni tanto si verificano errori operativi. */
+(function () {
+  const GP = M.Game.prototype, clp = M.clamp, hu = M.hu;
+  GP.hmOn = function () { return this.st.ext >= 29 && this.dgOn(); };
+  /* ---- 1. flussi ---- */
+  GP.hmLag = function (g) { const w = this.w, L = M.L, dd = w.day - 1; if (dd - 315 < 1 || 315 >= L - 2) return null; const a = w.H[g * L + ((dd - 63) % L)], b = w.H[g * L + ((dd - 315) % L)]; return a > 0 && b > 0 ? a / b - 1 : null; };
+  GP.hmRef = function () { const r = this.hmLag(this.w.E_WORLD); return r === null ? 0 : r; };
+  const ad2 = GP.amDay;
+  GP.amDay = function () {
+    if (!this.hmOn()) return ad2.call(this); const a = this.p.am, w = this.w, pre = {}; for (const g of a.funds) { const d = a.fd[g]; if (d) pre[g] = d.flows || 0; }
+    ad2.call(this); const px = w.PX[w.E_WORLD]; a.mkhi = Math.max(px, (a.mkhi || px) * (1 - .00015)); const P = clp((1 - px / a.mkhi - .10) / .25, 0, 1); a.pan = P;
+    for (const g of a.funds) {
+      const d = a.fd[g], f = w.fundMap[g]; if (!d || !f || d.aum <= 0) continue; const dF = (d.flows || 0) - pre[g];
+      if (f.kind === 'm' && dF > 0) { const r = this.hmLag(g); if (r !== null) { const x = dF * clp(1.5 * clp(r - this.hmRef(), -.2, .2), -.35, .35); d.aum = Math.max(0, d.aum + x); d.flows += x; } }
+      if (P > 0) { const s = d.sa || {}, t = d.aum, k = .0006 * (1 + .8 * (s.ind || 0) / t + .4 * (s.adv || 0) / t - .5 * (s.co || 0) / t), pf = { fp: .1, gs: .2, ul: .25, peq: 0, hdg: .6 }[f.prod]; let sf = pf === undefined ? 1 : pf; const v = this.sri ? this.sri(g) : null; if (v && v >= 5) sf *= 1.3; const red = Math.min(d.aum * .02, d.aum * P * Math.max(.0001, k) * sf); d.aum -= red; d.flows -= red; }
+    }
+  };
+  /* ---- 2. capacità ---- */
+  const CAPS = { eq: 6e9, bond: 25e9, mix: 12e9, flx: 10e9, mon: 40e9, gld: 8e9, rea: 4e9 };
+  GP.hmCap = function (g) { const f = this.w.fundMap[g]; if (f.prod === 'hdg') return 3e9; if (f.prod === 'peq') return 1.5e9; let c = 'eq'; try { c = this.instFund(f).cat || 'eq'; } catch (e) { } return CAPS[c] || 8e9; };
+  GP.hmCapPen = function (g) { const d = this.p.am.fd[g]; if (!d) return 0; return 1.0 * Math.log(1 + d.aum / this.hmCap(g)); };
+  const sp2 = GP.amStaffPenalty;
+  GP.amStaffPenalty = function () { sp2.call(this); if (!this.hmOn()) return; for (const g of this.p.am.funds) { const f = this.w.fundMap[g]; if (f && f.kind === 'm') f.alpha = (f.alpha || 0) - this.hmCapPen(g); } };
+  /* ---- 3. storia: rivali assorbiti ---- */
+  const if0 = GP.issuerFunds;
+  GP.issuerFunds = function (id) {
+    const a = this.p && this.p.am; if (this.st.ext < 29 || !a || !a.abs) return if0.call(this, id); const root = k => { let n = 0; while (a.abs[k] !== undefined && n++ < 8) k = a.abs[k]; return k; };
+    if (a.abs[id] !== undefined) return []; let L = if0.call(this, id); for (const k in a.abs) if (root(+k) === id) L = L.concat(if0.call(this, +k)); return L;
+  };
+  const fa2 = GP.rivFundAum;
+  GP.rivFundAum = function (g) {
+    const a = this.p && this.p.am, f = this.w.fundMap[g]; if (this.st.ext < 29 || !a || !a.abs || !f || f.iss === undefined || a.abs[f.iss] === undefined) return fa2.call(this, g);
+    let k = f.iss, n = 0; while (a.abs[k] !== undefined && n++ < 8) k = a.abs[k]; const rv = a.riv.find(x => x.id === k); if (!rv) return null; const S = this.capShares(rv); if (!S || S[g] === undefined) return null;
+    return { aum: S[g] * rv.aum, share: S[g], tot: rv.aum, iss: rv.n, flow: (a.cfl && a.cfl[g]) || 0, sim: 1 };
+  };
+  const er0 = GP.entRoles;
+  GP.entRoles = function (id) { const r = er0.call(this, id), a = this.p.am; if (this.st.ext >= 29 && a && a.gone) for (const k in a.gone) { const x = a.gone[k]; if (x.by === id) r.push('ha rilevato ' + x.n); } return r; };
+  const rm2 = GP.amRivMonth;
+  GP.amRivMonth = function () {
+    if (this.st.ext < 29) return rm2.call(this); const a = this.p.am; if (!a.riv) { this.amRivInit(); } const before = {}, bAum = {}; for (const R of a.riv) { before[R.id] = R.n; bAum[R.id] = R.aum; } const n0 = (a.rnews || []).length, d0 = a.rnews && a.rnews[0];
+    rm2.call(this); a.gone = a.gone || {}; a.abs = a.abs || {}; const news = (a.rnews || []).slice(0, Math.max(0, (a.rnews || []).length - 0)).filter(x => x.d >= this.w.day - 1);
+    for (const R of a.riv) { if (before[R.id] === undefined || before[R.id] === R.n) continue; const old = before[R.id], nw = news.find(x => x.m.includes(old) && /acquisisce|chiude/.test(x.m)); let by = null; if (nw && /acquisisce/.test(nw.m)) { const o = a.riv.find(x => x.id !== R.id && nw.m.startsWith(x.n)); if (o) by = o.id; }
+      if (by === null) { const big = a.riv.filter(x => x.id !== R.id && (x.t === 'sgr' || x.t === 'big') && !x.cp).sort((x, y) => y.aum - x.aum)[0]; if (big) by = big.id; } if (by === null) continue; while (a.abs[by] !== undefined) by = a.abs[by];
+      a.gone[R.id] = { n: old, by, d: this.w.day, k: nw && /acquisisce/.test(nw.m) ? 'acq' : 'chiusa' }; a.abs[R.id] = by; const B = a.riv.find(x => x.id === by); if (B && !(nw && /acquisisce/.test(nw.m)) && isFinite(bAum[R.id])) B.aum += bAum[R.id] * .6; this.amRivNews('I fondi di ' + old + ' passano a ' + (B ? B.n : 'un altro gruppo'), 'mid'); }
+  };
+  /* ---- 4. rischi del team ---- */
+  GP.hmOffers = function () { const a = this.p.am; a.ofr = a.ofr || []; return a.ofr; };
+  GP.hmLeave = function (i, to) {
+    const a = this.p.am, p = this.amPerson(i), w = this.w; a.rs = a.rs || []; a.rs[i] = (a.rs[i] || 0) + 1; a.sm = a.sm || []; a.sm[i] = 1; const np = this.amPerson(i), cost = this.amPay(np); a.cash -= cost; a.acc.cost += cost;
+    let lost = 0; for (const g of a.funds) if (this.dgMgrOf(g) === i) { const d = a.fd[g]; if (!d) continue; const x = d.aum * clp(.02 + .015 * (p.sk - 2), .01, .07); d.aum -= x; d.flows -= x; lost += x; }
+    const R = to ? a.riv.find(x => x.n === to) : null; if (R) { R.rep = Math.min(98, R.rep + 1); R.aum += lost * .7; } this.dirty = true;
+    return p.n + ' se ne va' + (to ? ' e passa a ' + to : '') + (lost > 0 ? ': i clienti più legati a lui ritirano ' + M.f.big(lost) : '') + '. Al suo posto arriva ' + np.n + ' (selezione ' + M.f.eur(cost) + ')';
+  };
+  GP.hmOfferDecide = function (id, keep) {
+    const a = this.p.am, O = this.hmOffers(), o = O.find(x => x.id === id); if (!o) return { ok: false, msg: 'L\'offerta è scaduta' }; a.ofr = O.filter(x => x !== o); const p = this.amPerson(o.who);
+    if (keep) { const sm = (a.sm && a.sm[o.who]) || 1, nv = Math.round(sm * 1.25 * 100) / 100; if (nv > 2 || p.n !== o.wn) return { ok: false, msg: 'Non puoi alzare ancora lo stipendio: ' + o.wn + ' accetta l\'offerta' + (p.n === o.wn ? '. ' + this.hmLeaveSay(o) : '') }; a.sm = a.sm || []; a.sm[o.who] = nv; this.dirty = true; return { ok: true, msg: o.wn + ' resta con un aumento del 25%' }; }
+    return { ok: true, msg: this.hmLeaveSay(o) };
+  };
+  GP.hmLeaveSay = function (o) { const m = this.hmLeave(o.who, o.rival); this.amRivNews(o.wn + ' passa a ' + o.rival, 'mid'); this.amStaffPenalty(); return m; };
+  const dd2 = GP.dgDay;
+  GP.dgDay = function () {
+    dd2.call(this); if (!this.hmOn()) return; const a = this.p.am, w = this.w, O = this.hmOffers();
+    for (const o of O.slice()) if (o.exp <= w.day) { a.ofr = this.hmOffers().filter(x => x !== o); const p = this.amPerson(o.who); if (p.n === o.wn) this.say(this.hmLeaveSay(o), 'dn'); }
+    if (w.day % 21 !== 3) return; this.amStaffPenalty(); const r = new M.Rng((this.st.seed ^ 0x6B3D1F27) + w.day * 7919 | 0), L = this.amRoster();
+    L.forEach((p, i) => { if (p.sk < 3 || O.some(x => x.who === i)) return; const pay = (a.sm && a.sm[i]) || 1, pr = .012 * (p.sk - 2) * (pay < 1.1 ? 1.5 : pay < 1.4 ? 1 : .4); if (!r.c(pr)) return; const big = (a.riv || []).filter(x => x.t === 'sgr' || x.t === 'big' || x.t === 'bou'); if (!big.length) return; const rv = big[Math.floor(r.u() * big.length)];
+      a.ofr = this.hmOffers().concat([{ id: (a.ofid = (a.ofid || 0) + 1), who: i, wn: p.n, sk: p.sk, rival: rv.n, exp: w.day + 10 }]); this.say(rv.n + ' vuole portarti via ' + p.n + ' ' + '★'.repeat(p.sk) + ': hai 10 giorni per rispondere (dal team)', 'dn'); });
+    const aum = this.amAum(), an = L.filter(p => p.role !== 'Gestore'), aq = an.length ? an.reduce((s, p) => s + p.sk, 0) / an.length : 2, pe = clp(.025 * Math.pow(Math.max(.05, aum / 1e9), .3) / (1 + .5 * Math.max(0, aq - 2)), 0, .12);
+    if (a.funds.length && r.c(pe)) { const g = a.funds[Math.floor(r.u() * a.funds.length)], d = a.fd[g], f = w.fundMap[g]; if (d && f && d.aum > 1e5) { const loss = d.aum * (.0003 + .0012 * r.u()); a.cash -= loss; a.acc.cost += loss; a.rep = Math.max(0, (a.rep || 0) - 1); this.say('Errore operativo su ' + f.name + ': ordine eseguito male, perdita di ' + M.f.eur(loss) + ' a carico della società. Più analisti riducono il rischio', 'dn'); this.amRivNews('Errore operativo alla tua società (' + f.name + ')', 'dn'); } }
+  };
+})();
+
+/* ============ Mercato Vivo — fisco italiano più fedele e mercati in tensione (ext 30) ============
+   Fisco: i titoli di Stato pagano il 12,5% (anche sulle plusvalenze), le cedole societarie il 26%; le plusvalenze su fondi ed ETF sono "redditi di capitale"
+   e non si compensano con le minusvalenze; le minusvalenze durano 4 anni, poi si perdono; una perdita sui titoli di Stato compensa solo per il 48%.
+   Mercati: nelle crisi gli spread denaro-lettera si allargano e i volumi calano. */
+(function () {
+  const GP = M.Game.prototype, clp = M.clamp;
+  GP.txOn = function () { return this.w.ext >= 30 && !!this.st.tax; };
+  const sov = (w, g) => { if (!w._sovMap) { w._sovMap = new Map(); for (const b of w.bonds) w._sovMap.set(b.gid, b.corp === -1); } return w._sovMap.get(g); };
+  GP.txKind = function (g) { const c = M.cls(g), w = this.w; if (c === 'b') return sov(w, g) ? 'gov' : 'gen'; if (c === 'e' || c === 'm' || c === 'u') { const f = w.fundMap[g]; return f && ['fp', 'ul', 'gs', 'peq', 'hdg'].includes(f.prod) ? 'gen' : 'cap'; } return 'gen'; };
+  GP.bondRate = function (g, tb, tcg) { if (!this.txOn() || tb === tcg) return null; return this.txKind(g) === 'gov' ? tb : tcg; };
+  // chiamato da trade: sposta la parte fiscalmente speciale fuori dal conto generico
+  GP.txBk = function (g, realized) {
+    if (!this.txOn() || !realized) return; const p = this.p, k = this.txKind(g);
+    if (k === 'gov') { p.rgv = (p.rgv || 0) + realized; p.realY -= realized; }
+    else if (k === 'cap' && realized > 0) { p.rcp = (p.rcp || 0) + realized; p.realY -= realized; }
+  };
+  const ye0 = GP.yearEnd;
+  GP.yearEnd = function () {
+    if (!this.txOn()) return ye0.call(this); const p = this.p, y = p.taxYear, T = M.taxOf(this.st.res);
+    let L = p.cq; if (!L) L = p.cq = p.carry < 0 ? [{ y: y - 1, v: p.carry }] : []; p.cq = L.filter(x => x.y + 4 >= y); p.carry = p.cq.reduce((s, x) => s + x.v, 0);
+    const gov = p.rgv || 0, cap = p.rcp || 0; p.rgv = 0; p.rcp = 0; return this.txFinish(ye0, gov, cap, T[0], T[2]);
+  };
+  GP.txFinish = function (ye0, gov, cap, TCG, TB) {
+    const p = this.p, y = p.taxYear; 
+    const base = p.realY + p.carry; // generico + riporti
+    let govTax = 0, govUsed = 0;
+    if (gov > 0) { const k = TCG / TB; if (base < 0) { govUsed = Math.min(-base, gov / k); govTax = (gov - govUsed * k) * TB; } else govTax = gov * TB; }
+    else if (gov < 0) { p.realY += gov * (TB / TCG); } // perdita sui titoli di Stato: vale il 48% sul resto
+    const capTax = cap > 0 ? cap * TCG : 0;
+    p.realY += govUsed; // consumo di perdita già incluso nel riporto: la parte usata sale verso zero
+    const S0 = p.cq.reduce((s, x) => s + x.v, 0);
+    this.fyAdd('cg', gov + cap); const tot = govTax + capTax; if (tot > 0) { this.fyAdd('ctx', tot); p.cash -= tot; p.taxPaid += tot; this.say('Imposta su titoli di Stato (12,5%) e plusvalenze di fondi/ETF (26%, non compensabili): ' + M.f.eur(tot), 'dn'); }
+    ye0.call(this); // imposta generica e azzeramento
+    // aggiorna l'elenco dei riporti con il nuovo totale
+    const T = p.carry; let L = p.cq; if (T === 0) p.cq = []; else if (T < S0) L.push({ y, v: T - S0 }); else if (T > S0) { let used = T - S0; for (const x of L) { if (used <= 0) break; const t = Math.min(used, -x.v); x.v += t; used -= t; } p.cq = L.filter(x => x.v < -1e-9); }
+  };
+  /* ---- mercati in tensione ---- */
+  GP.mkStress = function () { const w = this.w, p = this.p; if (w.ext < 30) return 0; if (p._msD === w.day) return p._ms; const px = w.PX[w.E_WORLD]; p.mkhi = Math.max(px, (p.mkhi || px) * (1 - .00015)); p._ms = clp((1 - px / p.mkhi - .08) / .22, 0, 1); p._msD = w.day; return p._ms; };
+  const sp0 = GP.spreadOf, av0 = GP.advOf0;
+  GP.spreadOf = function (g) { const s = sp0.call(this, g); if (this.w.ext < 30 || !s) return s; const S = this.mkStress(); if (!S) return s; const c = M.cls(g); return s * (1 + S * (c === 'b' ? 5 : c === 's' && s >= .0015 ? 4 : c === 'x' ? 3 : 2)); };
+  GP.advOf0 = function (g) { const v = av0.call(this, g); if (this.w.ext < 30) return v; const S = this.mkStress(); return S ? v * (1 - .55 * S) : v; };
+})();
+
 /* ============ Mercato Vivo — interfaccia (parte A: base, mercato, scheda titolo) ============ */
 const $ = (s, r) => (r || document).querySelector(s);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -10916,7 +11084,7 @@ function openAMSold() {
 function amIssuerRow(g) {
   if (!G || !G.issuerOf) return ''; const fn = G.w.fundMap[g]; if (!fn || fn.kind === 'i') return ''; const R = G.issuerOf(g); if (!R) return '';
   const a = G.p.am, rv = a && a.riv && !R.me ? a.riv.find(x => x.id === R.id) : null, rt = G.issRating(R);
-  return `<div class="note" style="margin:6px 0">Emesso da <b>${esc(R.n)}</b>${R.natn ? ' · ' + esc(R.natn) : ''}${R.t && R.t !== 'me' ? ' · ' + M.AMRT[R.t] : ''}${rt ? ' · ' + stars(rt) : ''}${R.me ? '' : ` <button class="chip" data-iss="${R.id}" style="margin-left:6px">Società</button>`}${(() => { const A = G.rivFundAum && G.st.ext >= 24 ? G.rivFundAum(g) : null; return A ? `<br><small class="mut">Patrimonio ${A.sim ? 'del fondo' : 'stimato del fondo'}: <b>${M.f.big(A.aum)}</b> · ${A.share >= .01 ? Math.round(A.share * 100) : (A.share * 100).toFixed(1).replace('.', ',')}% di ${M.f.big(A.tot)} gestiti dalla società${A.sim ? ' · flussi netti ~12 mesi: <b class="' + (A.flow >= 0 ? 'up' : 'dn') + '">' + (A.flow >= 0 ? '+' : '−') + M.f.big(Math.abs(A.flow)) + '</b>' : ''}</small>` : ''; })()}</div>${fn.prod && M.PROD[fn.prod] && fn.prod !== 'fc' && fn.prod !== 'etf' ? `<div class="note" style="margin:0 0 6px"><b>${M.PROD[fn.prod]}</b>: si acquista come un fondo, ma l'emittente è ${esc(M.ISST[R.t] ? M.ISST[R.t].toLowerCase() : 'una società')}.</div>` : ''}`;
+  return `<div class="note" style="margin:6px 0">Emesso da <b>${esc(R.n)}</b>${R.natn ? ' · ' + esc(R.natn) : ''}${R.t && R.t !== 'me' ? ' · ' + M.AMRT[R.t] : ''}${rt ? ' · ' + stars(rt) : ''}${R.me ? '' : ` <button class="chip" data-iss="${R.id}" style="margin-left:6px">Società</button>`}${(() => { const A = G.rivFundAum && G.st.ext >= 24 ? G.rivFundAum(g) : null; return A ? `<br><small class="mut">Patrimonio ${A.sim ? 'del fondo' : 'stimato del fondo'}: <b>${M.f.big(A.aum)}</b> · ${A.share >= .01 ? Math.round(A.share * 100) : (A.share * 100).toFixed(1).replace('.', ',')}% di ${M.f.big(A.tot)} gestiti dalla società${G.st.ext >= 28 && G.sriW ? G.sriW(g) : ''}${A.sim ? ' · flussi netti ~12 mesi: <b class="' + (A.flow >= 0 ? 'up' : 'dn') + '">' + (A.flow >= 0 ? '+' : '−') + M.f.big(Math.abs(A.flow)) + '</b>' : ''}</small>` : ''; })()}</div>${fn.prod && M.PROD[fn.prod] && fn.prod !== 'fc' && fn.prod !== 'etf' ? `<div class="note" style="margin:0 0 6px"><b>${M.PROD[fn.prod]}</b>: si acquista come un fondo, ma l'emittente è ${esc(M.ISST[R.t] ? M.ISST[R.t].toLowerCase() : 'una società')}.</div>` : ''}`;
 }
 function amProdList(id, lim) {
   if (!G.issuerFunds) return ''; const L = G.issuerFunds(id); if (!L.length) return ''; const w = G.w;
@@ -11393,6 +11561,7 @@ function dgTasksHtml() {
   h += L.map((p, i) => `<button class="li" data-dg="new|${i}" ${busy[i] ? 'disabled style="opacity:.55"' : ''}><div class="t"><b>${esc(p.n)}</b> ${dgStars(p.sk)}<div class="note" style="margin:0">${p.role} · ${busy[i] ? (busy[i].st === 'ready' ? 'proposta pronta' : 'sta lavorando a un incarico') : 'libero: tocca per dare un incarico'}</div></div></button>`).join('');
   h += '</div>';
   const ready = T.filter(t => t.st === 'ready'), work = T.filter(t => t.st === 'work');
+  for (const o of (a.ofr || [])) h += `<div class="card acc"><b>${esc(o.rival)}</b> vuole portarti via <b>${esc(o.wn)}</b> ${dgStars(o.sk)}<div class="note">Se parte, i clienti più legati a lui possono seguirlo. Scade tra ${Math.max(0, o.exp - G.w.day)} giorni.</div><div class="row" style="gap:8px"><button class="btn ac sm" data-dg="hmk|${o.id}">Trattieni (+25% stipendio)</button><button class="btn ghost sm" data-dg="hml|${o.id}">Lascia andare</button></div></div>`;
   for (const q of (a.rbq || [])) h += `<div class="card acc"><b>${esc(q.wn)}</b> chiede di scostarsi dai pesi di <b>${esc(q.gn)}</b><div class="note">${esc(q.txt)}</div><div class="row" style="gap:8px"><button class="btn ac sm" data-dg="rbok|${q.id}">Approva</button><button class="btn ghost sm" data-dg="rbno|${q.id}">Rifiuta</button></div></div>`;
   for (const t of ready) { const P = t.prop; h += `<div class="card acc"><div class="row"><div class="sp"><b>${esc(P.name)}</b> <span class="mut">(${esc(P.tk)})</span><div class="note" style="margin:0">Proposta di ${esc(t.wn)} ${dgStars(t.sk)}</div></div></div><div class="grid3" style="margin-top:8px">${kvh('Prodotto', P.kind === 'e' ? 'ETF' : M.DG_PROD[P.prod])}${kvh('Costo annuo', F.n2(P.ter) + '%')}${kvh('Capitale', F.big(P.seed))}${P.perf ? kvh('Commissione perf.', Math.round(P.perf * 100) + '%') : ''}${P.n ? kvh('Titoli', P.n) : ''}${P.tg ? kvh('Pubblico', M.DG_TG[P.tg]) : ''}</div><div class="note">${esc(P.note)}</div><div class="row" style="gap:8px"><button class="btn ac sm" data-dg="ok|${t.id}">Approva e lancia</button><button class="btn ghost sm" data-dg="no|${t.id}">Rifiuta</button></div></div>`; }
   for (const t of work) { const left = Math.max(0, t.due - G.w.day), lab = (M.DG_STR.find(x => x[0] === t.b.s) || [0, ''])[1]; h += `<div class="card"><div class="row"><div class="sp"><b>${esc(t.wn)}</b> prepara: ${t.b.kind === 'e' ? 'ETF' : M.DG_PROD[t.b.prod]} · ${esc(lab)}<div class="note" style="margin:0">Pronto tra circa ${left} giorni di borsa</div></div><button class="btn ghost sm" data-dg="no|${t.id}">Annulla</button></div></div>`; }
@@ -11405,7 +11574,18 @@ function dgFundHtml(g) {
   else h += `<div class="note" style="margin:0 0 6px">Gli ETF si gestiscono da soli: il gestore conta per i fondi attivi.</div>`;
   const fit = d.tg ? G.dgFit(g, d.tg) : 1;
   h += `<div class="note" style="margin:10px 0 4px">Pubblico di riferimento${d.tg ? ': <b class="' + (fit >= 1 ? 'up' : 'dn') + '">' + (fit >= 1 ? '+' : '−') + Math.abs(Math.round((fit - 1) * 100)) + '% di raccolta</b> per come si adatta al prodotto' : ' non scelto'}</div><div class="chips" style="flex-wrap:wrap;overflow:visible"><button class="chip ${!d.tg ? 'on' : ''}" data-dg="tg|${g}|">Nessuno</button>${Object.keys(M.DG_TG).map(k => `<button class="chip ${d.tg === k ? 'on' : ''}" data-dg="tg|${g}|${k}">${M.DG_TG[k]}</button>`).join('')}</div></div>`;
+  h += dsFundHtml(g);
   h += dgRbHtml(g);
+  return h;
+}
+function dsFundHtml(g) {
+  if (!G.dsOn || !G.dsOn()) return ''; const f = G.w.fundMap[g], ds = G.dsGet(g); if (!ds) return ''; const a = G.p.am, d = a.fd[g], sri = G.sri(g), pc = x => Math.round(x * 100) + '%';
+  let h = `<h3>Distribuzione</h3><div class="card"><div class="note" style="margin:0 0 6px">Indicatore di rischio (come sul KID): <b>${sri ? sri + ' su 7' : 'in calcolo (serve più storico)'}</b>${d && d.retro ? ' · retrocessioni pagate finora: <b>' + F.big(d.retro) + '</b>' : ''}</div>`;
+  if (f.kind === 'm') {
+    h += `<div class="note" style="margin:6px 0 4px">Retrocessioni a banche e reti (quota del costo annuo): più alte spingono la vendita ma costano ricavi</div><div class="chips" style="flex-wrap:wrap;overflow:visible">${[0, .2, .4, .6].map(v => `<button class="chip ${Math.abs(ds.rt - v) < .03 ? 'on' : ''}" data-dg="dsrt|${g}|${v}">${pc(v)}</button>`).join('')}</div>`;
+    h += `<div class="note" style="margin:8px 0 4px">Commissione di ingresso (va al distributore, ma frena chi sottoscrive)</div><div class="chips" style="flex-wrap:wrap;overflow:visible">${[0, .01, .02, .03].map(v => `<button class="chip ${Math.abs(ds.en - v) < .004 ? 'on' : ''}" data-dg="dsen|${g}|${v}">${pc(v)}</button>`).join('')}</div>`;
+  } else h += `<div class="note" style="margin:0">Gli ETF si comprano in borsa: niente retrocessioni né commissione di ingresso.</div>`;
+  h += `<div class="note" style="margin:8px 0 4px">Categoria di sostenibilità (SFDR): chi la dichiara raccoglie un po' di più, ma se poi non la rispetta perde reputazione</div><div class="chips" style="flex-wrap:wrap;overflow:visible">${[6, 8, 9].map(v => { const c = G.dsSfOk(g, v); return `<button class="chip ${ds.sf === v ? 'on' : ''}" ${c.ok ? '' : 'style="opacity:.5"'} data-dg="dssf|${g}|${v}">${M.DS_SF[v]}</button>`; }).join('')}</div></div>`;
   return h;
 }
 function dgRbHtml(g) {
@@ -11446,7 +11626,7 @@ function openDgBrief(who) {
 }
 document.addEventListener('click', e => {
   const t = e.target && e.target.closest ? e.target.closest('[data-dg]') : null; if (!t || !G) return; e.preventDefault(); e.stopPropagation(); const [k, x, y] = t.dataset.dg.split('|'); let r;
-  if (k === 'new') { openDgBrief(+x); return; } if (k === 'ok') r = G.dgApprove(+x); else if (k === 'no') r = G.dgReject(+x); else if (k === 'mgr') r = G.dgSetMgr(+x, +y); else if (k === 'tg') r = G.dgSetTarget(+x, y || null); else if (k === 'rblv') r = G.rbSet(+x, { lv: +y }); else if (k === 'rbask') r = G.rbSet(+x, { ask: +y }); else if (k === 'rbok') r = G.rbDecide(+x, true); else if (k === 'rbno') r = G.rbDecide(+x, false);
+  if (k === 'new') { openDgBrief(+x); return; } if (k === 'ok') r = G.dgApprove(+x); else if (k === 'no') r = G.dgReject(+x); else if (k === 'hmk') r = G.hmOfferDecide(+x, true); else if (k === 'hml') r = G.hmOfferDecide(+x, false); else if (k === 'mgr') r = G.dgSetMgr(+x, +y); else if (k === 'tg') r = G.dgSetTarget(+x, y || null); else if (k === 'dsrt') r = G.dsSet(+x, { rt: +y }); else if (k === 'dsen') r = G.dsSet(+x, { en: +y }); else if (k === 'dssf') r = G.dsSet(+x, { sf: +y }); else if (k === 'rblv') r = G.rbSet(+x, { lv: +y }); else if (k === 'rbask') r = G.rbSet(+x, { ask: +y }); else if (k === 'rbok') r = G.rbDecide(+x, true); else if (k === 'rbno') r = G.rbDecide(+x, false);
   if (r && r.msg) toast(r.msg, !r.ok); refresh(true); const ts = topSheet(); if (ts) ts.render();
 }, true);
 
