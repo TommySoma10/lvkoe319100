@@ -287,7 +287,7 @@ M.CM = [
   { n: 'Cacao', tk: 'CACAO', u: 'tonn.', p: 5200, vol: 2.4, b: 0, gl: .8, grp: 2 },
   { n: 'Zucchero', tk: 'ZUCCHERO', u: 'tonn.', p: 520, vol: 1.6, b: .05, gl: .9, grp: 2 }
 ];
-M.VER = 'v3.9';
+M.VER = 'v3.9.1';
 M.CT = [
   { cur: 'EUR', n: 'Italia', bn: 'BTP', tkc: 'BTP', off: .15, base: 1.30, vol: 1.0, tn: [2, 5, 10, 30] },
   { cur: 'EUR', n: 'Germania', bn: 'Bund', tkc: 'BUN', off: -.25, base: 0, vol: .5, tn: [2, 5, 10, 30] },
@@ -5029,7 +5029,7 @@ GP2.advCatalog = function (cat, o) {
     const k = M.cls(g), a = w.A[g]; if (!a || !this.tradable(g)) continue;
     let ok = false, sub = '', m = {};
     if (cat === 'etf' && (k === 'e' || (k === 'u' && w.fundMap[g] && w.fundMap[g].kind === 'e' && !w.fundMap[g].closed))) { const f = w.fundMap[g]; const kind = f ? M.fundKind(f) : 'Azionario globale'; if (f1 && kind !== f1) continue; if (f2 && (f ? f.stars : 3) < +f2) continue; if (f4 && f && f.ter > f4 + 1e-9) continue; if ((o.f5 || o.f6 || o.f7) && !this.issFilterOk(g, o)) continue; ok = true; m = { star: f ? f.stars : 3, ter: f ? f.ter : 0 }; sub = kind + ' · ' + star(m.star) + (f ? ' · costo ' + f.ter.toFixed(2).replace('.', ',') + '%' : '') + (f && f.kind !== 'i' && this.issuerOf ? (() => { const R = this.issuerOf(g); return R ? ' · ' + R.n : ''; })() : ''); }
-    else if (cat === 'fund' && (k === 'm' || (k === 'u' && !(w.fundMap[g] && (w.fundMap[g].closed || w.fundMap[g].kind === 'e'))))) { const f = w.fundMap[g]; if (f1 && (f ? f.stars : 3) < +f1) continue; if (f2 && f && M.fundGroup(f) !== f2 && M.fundKind(f) !== f2 && !(f2 === 'Azionario globale' && f.kind === 'm' && f.rule && f.rule.u === 'all' && !f.rule.mix)) continue; if (f4 && f && f.ter > f4 + 1e-9) continue; if ((o.f5 || o.f6 || o.f7) && !this.issFilterOk(g, o)) continue; ok = true; m = { star: f ? f.stars : 3, ter: f ? f.ter : 0 }; sub = (f && f.style ? f.style : 'Fondo attivo') + ' · ' + star(m.star) + (f ? ' · costo ' + f.ter.toFixed(2).replace('.', ',') + '%' : '') + (f && f.kind !== 'i' && this.issuerOf ? (() => { const R = this.issuerOf(g); return R ? ' · ' + R.n : ''; })() : ''); }
+    else if (cat === 'fund' && (k === 'm' || (k === 'u' && !(w.fundMap[g] && (w.fundMap[g].closed || w.fundMap[g].kind === 'e'))))) { const f = w.fundMap[g]; if (f1 && (f ? f.stars : 3) < +f1) continue; if (f2 && /^Pens/.test(f2)) { if (!f || f.prod !== 'fp') continue; if (f2 !== 'Pens' && f.style !== f2.slice(5) && !(f2 === 'Pens:Ciclo' && /^Comparto Ciclo di Vita/.test(f.style || ''))) continue; } else if (f2 && f && M.fundGroup(f) !== f2 && M.fundKind(f) !== f2 && !(f2 === 'Azionario globale' && f.kind === 'm' && f.rule && f.rule.u === 'all' && !f.rule.mix)) continue; if (f4 && f && f.ter > f4 + 1e-9) continue; if ((o.f5 || o.f6 || o.f7) && !this.issFilterOk(g, o)) continue; ok = true; m = { star: f ? f.stars : 3, ter: f ? f.ter : 0 }; sub = (f && f.style ? f.style : 'Fondo attivo') + (f && f.prod === 'fp' && this.instFund ? (() => { try { return ' · azioni ' + Math.round(this.instFund(f).s * 100) + '%'; } catch (e) { return ''; } })() : '') + ' · ' + star(m.star) + (f ? ' · costo ' + f.ter.toFixed(2).replace('.', ',') + '%' : '') + (f && f.kind !== 'i' && this.issuerOf ? (() => { const R = this.issuerOf(g); return R ? ' · ' + R.n : ''; })() : ''); }
     else if ((cat === 'govb' || cat === 'corpb') && k === 'b') {
       const b = w.bonds.find(x => x.gid === g); const gov = !b || b.corp < 0; if ((cat === 'govb') !== gov) continue; if (!b) continue; if (b.bill) continue;
       const T = Math.max(b.T, 0), ytm = w.bondYield(g); const ri = b.rat ? M.CRAT.indexOf(b.rat) : 0;
@@ -8343,7 +8343,8 @@ M.Res = (function () {
   { const fk = M.fundKind, fg = M.fundGroup;
     M.fundKind = function (f) { return f && (f.prod === 'hdg' ? 'Hedge fund' : f.prod === 'peq' ? 'Private equity' : null) || fk(f); };
     M.fundGroup = function (f) { return f && (f.prod === 'hdg' || f.prod === 'peq') ? 'Alternativi' : fg(f); };
-    const o = M.ACF && M.ACF.fund && M.ACF.fund.find(x => x.k === 'f2'); if (o && !o.o.some(x => x[0] === 'Hedge fund')) o.o.push(['Monetario', 'Monetari'], ['Materie prime', 'Oro e materie prime'], ['Hedge fund', 'Hedge fund e strategie alternative'], ['Private equity', 'Private equity e debito privato']);
+    const o = M.ACF && M.ACF.fund && M.ACF.fund.find(x => x.k === 'f2'); if (o && !o.o.some(x => x[0] === 'Pens')) o.o.push(['Pens', 'Fondi pensione (tutti i comparti)'], ...['Garantito', 'Obbligazionario Puro', 'Obbligazionario Misto', 'Prudente', 'Bilanciato', 'Crescita', 'Dinamico', 'Azionario'].map(n => ['Pens:Comparto ' + n, '   · Pensione, comparto ' + n.toLowerCase()]), ['Pens:Ciclo', '   · Pensione, ciclo di vita']);
+    if (o && !o.o.some(x => x[0] === 'Hedge fund')) o.o.push(['Monetario', 'Monetari'], ['Materie prime', 'Oro e materie prime'], ['Hedge fund', 'Hedge fund e strategie alternative'], ['Private equity', 'Private equity e debito privato']);
   }
   // costo/ricavo dei prodotti assicurativi e degli alternativi per la società di gestione del giocatore
   M.ALT_PRODF = { hdg: .5, peq: .3 };
