@@ -287,7 +287,7 @@ M.CM = [
   { n: 'Cacao', tk: 'CACAO', u: 'tonn.', p: 5200, vol: 2.4, b: 0, gl: .8, grp: 2 },
   { n: 'Zucchero', tk: 'ZUCCHERO', u: 'tonn.', p: 520, vol: 1.6, b: .05, gl: .9, grp: 2 }
 ];
-M.VER = 'v3.7';
+M.VER = 'v3.9';
 M.CT = [
   { cur: 'EUR', n: 'Italia', bn: 'BTP', tkc: 'BTP', off: .15, base: 1.30, vol: 1.0, tn: [2, 5, 10, 30] },
   { cur: 'EUR', n: 'Germania', bn: 'Bund', tkc: 'BUN', off: -.25, base: 0, vol: .5, tn: [2, 5, 10, 30] },
@@ -7880,10 +7880,16 @@ GP.amBoard = function () {
     bou: { w: { eq: 3, mix: 1, bond: 1 }, kf: 1.15, stars: 3, days: 252, rep: 30, ticket: 1e6, aum: [.005, .03], th: .8 },
     alt: { w: { eq: 2, gld: 1, rea: 1, flx: 1 }, kf: 1.2, stars: 3, days: 252, rep: 30, ticket: 1e6, aum: [.005, .025], th: .8 }
   };
+  /* sottotipi per quota azionaria richiesta (bilanciati e flessibili): [nome, azioni min, azioni max]; pesi di scelta per tipo di cliente */
+  M.INST_SUB = {
+    mix: { l: [['Bilanciato prudente', .35, .5], ['Bilanciato', .45, .65], ['Bilanciato dinamico', .6, .8]], w: { prev: [3, 4, 2], ass: [5, 4, 1], ban: [2, 4, 3] } },
+    flx: { l: [['Flessibile prudente', .08, .2], ['Flessibile moderato', .2, .35]], w: { prev: [3, 2], ass: [4, 1], ban: [2, 3] } }
+  };
+  M.instSubPick = (cat, t, x) => { const S = M.INST_SUB[cat]; if (!S) return null; const w = S.w[t] || S.l.map(() => 1), tot = w.reduce((p, q) => p + q, 0); let r = x * tot; for (let i = 0; i < S.l.length; i++) { if (r < w[i]) return S.l[i]; r -= w[i]; } return S.l[S.l.length - 1]; };
   M.INST_TH = [{ t: 'reg', v: 3 }, { t: 'reg', v: 4 }, { t: 'reg', v: 1 }, { t: 'reg', v: 2 }, { t: 'sec', v: 0 }, { t: 'sec', v: 2 }, { t: 'sec', v: 6 }];
   M.INST_PLAT = { ban: ['mix', 'flx', 'bond', 'eq', 'mon', 'gld'], ass: ['bond', 'mix', 'flx', 'mon'] };
   M.instThN = th => th ? (th.t === 'reg' ? M.REG[th.v].n : M.SECT[th.v].n) : '';
-  M.instCatTxt = o => M.INST_CAT[o.cat || o.cls] + (o.th ? ' · ' + M.instThN(o.th) : '');
+  M.instCatTxt = o => M.INST_CAT[o.cat || o.cls] + (o.req && o.req.sub ? ' ' + o.req.sub.toLowerCase().replace(/^(bilanciato|flessibile) ?/, '') : '') + (o.th ? ' · ' + M.instThN(o.th) : '');
 
   GP.instOn = function () { return this.w.ext >= 21 && !!this.p.am && !this.p.am.emp; };
   GP.instS = function () { const a = this.p.am; if (!a.inst) a.inst = { ms: [], of: [], pl: [], id: 0, lost: 0, hist: [] }; return a.inst; };
@@ -7921,6 +7927,7 @@ GP.amBoard = function () {
     if (R.dur && F.b >= .3 && (F.T < R.dur[0] || F.T > R.dur[1])) out.push('scadenza media ' + M.f.n1(F.T) + ' anni fuori da ' + R.dur[0] + '–' + R.dur[1]);
     if (R.noHy && F.b >= .1 && F.hy / F.b > .05) out.push('high yield oltre il 5%');
     if (R.esg && F.en > .03) out.push('energia fossile oltre il 3%');
+    if (R.eq && F.cat === cat && (F.s < R.eq[0] - .02 || F.s > R.eq[1] + .02)) out.push('azioni al ' + M.f.n0(F.s * 100) + '% fuori dalla fascia richiesta del ' + M.f.n0(R.eq[0] * 100) + '–' + M.f.n0(R.eq[1] * 100) + '%');
     if (o.th && this.instThShare(F, o.th) < .6) out.push('meno del 60% in ' + M.instThN(o.th));
     return out;
   };
@@ -7965,9 +7972,9 @@ GP.amBoard = function () {
     return { eq: 'indice azionario mondiale', bond: 'indice obbligazionario euro', mix: '60% azionario mondiale + 40% obbligazionario', flx: '20% azionario mondiale + 80% obbligazionario', mon: 'fondo monetario', gld: 'prezzo dell\'oro', rea: 'le maggiori 30 società immobiliari' }[cat];
   };
   /* ---------- richieste ---------- */
-  GP.instReq = function (prof, cat, u) { return { vol: +(M.INST_VOL[cat] * prof.kf).toFixed(3), stars: prof.stars, days: prof.days, rep: prof.rep, dur: prof.dur || null, noHy: !!prof.noHy, esg: u(9) < (prof.esg || 0), ticket: prof.ticket }; };
+  GP.instReq = function (prof, cat, u, t) { const sb = M.instSubPick(cat, t, u(16)); return { sub: sb ? sb[0] : null, eq: sb ? [sb[1], sb[2]] : null, vol: +(M.INST_VOL[cat] * prof.kf).toFixed(3), stars: prof.stars, days: prof.days, rep: prof.rep, dur: prof.dur || null, noHy: !!prof.noHy, esg: u(9) < (prof.esg || 0), ticket: prof.ticket }; };
   GP.instReqTxt = function (o) {
-    const R = o.req; if (!R) return ''; const L = ['volatilità annua non oltre il ' + M.f.n0(R.vol * 100) + '%', 'almeno ' + R.stars + ' stelle', 'almeno ' + M.f.n1(R.days / 252) + ' anni di storico'];
+    const R = o.req; if (!R) return ''; const L = (R.eq ? [(R.sub ? R.sub + ': ' : '') + 'quota di azioni da ' + M.f.n0(R.eq[0] * 100) + '% a ' + M.f.n0(R.eq[1] * 100) + '%, il resto in obbligazioni e liquidità (tolleranza 2 punti)'] : []).concat(['volatilità annua non oltre il ' + M.f.n0(R.vol * 100) + '%', 'almeno ' + R.stars + ' stelle', 'almeno ' + M.f.n1(R.days / 252) + ' anni di storico']);
     if (R.dur) L.push('scadenza media dei titoli tra ' + R.dur[0] + ' e ' + R.dur[1] + ' anni'); if (R.noHy) L.push('niente high yield'); if (R.esg) L.push('niente petrolio e carbone (energia fossile entro il 3%)'); return L.join(', ');
   };
   GP.instClientP = function (R, prof) { return Math.exp(Math.log(prof.P[0]) + (Math.log(prof.P[1]) - Math.log(prof.P[0])) * M.hu(this.st.seed + 9393, R.id, 1)); };
@@ -7979,12 +7986,12 @@ GP.amBoard = function () {
   GP.instMkMan = function (R, cat, u, force) {
     const S = this.instS(), prof = M.INST_PROF[R.t]; if (!prof || prof.aum) return null; const sz = this.instSize(R, prof, this.amAum(), u, force); if (!sz) return null;
     const fe = M.INST_FEE[cat], disc = sz.size > 5e7 ? .85 : sz.size > 2e7 ? .92 : 1;
-    return { id: 0, k: 'man', iss: R.id, rn: R.n, rt: R.t, cat, cls: cat, size: sz.size, want: sz.want, P: sz.P, fee: +((fe[0] + (fe[1] - fe[0]) * u(5)) * disc).toFixed(2), req: this.instReq(prof, cat, u), wl: R.t === 'ban' && u(10) < (prof.wl || 0), exp: this.w.day + 63, cn: 0 };
+    return { id: 0, k: 'man', iss: R.id, rn: R.n, rt: R.t, cat, cls: cat, size: sz.size, want: sz.want, P: sz.P, fee: +((fe[0] + (fe[1] - fe[0]) * u(5)) * disc).toFixed(2), req: this.instReq(prof, cat, u, R.t), wl: R.t === 'ban' && u(10) < (prof.wl || 0), exp: this.w.day + 63, cn: 0 };
   };
   GP.instMkDel = function (Rv, cat, th, u, force) {
     const prof = M.INST_PROF[Rv.t]; if (!prof || !prof.aum) return null; const sz = this.instSize(Rv, prof, this.amAum(), u, force); if (!sz) return null;
     const fe = M.INST_FEE[cat], fl = this.issuerFunds ? this.issuerFunds(Rv.id) : [], f0 = fl.map(g => this.w.fundMap[g]).filter(x => x && x.kind === 'm' && !x.closed), pick = f0.length ? f0[Math.floor(u(12) * f0.length) % f0.length] : null;
-    return { id: 0, k: 'del', iss: Rv.id, rg: Rv.id, rn: Rv.n, rt: Rv.t, cat, cls: cat, th: th || null, size: sz.size, want: sz.want, P: Rv.aum, fee: +(fe[0] + (fe[1] - fe[0]) * u(5)).toFixed(2), fn: pick ? pick.name : Rv.n + ' ' + M.INST_CAT[cat], req: this.instReq(prof, cat, u), exp: this.w.day + 63, cn: 0 };
+    return { id: 0, k: 'del', iss: Rv.id, rg: Rv.id, rn: Rv.n, rt: Rv.t, cat, cls: cat, th: th || null, size: sz.size, want: sz.want, P: Rv.aum, fee: +(fe[0] + (fe[1] - fe[0]) * u(5)).toFixed(2), fn: pick ? pick.name : Rv.n + ' ' + M.INST_CAT[cat], req: this.instReq(prof, cat, u, Rv.t), exp: this.w.day + 63, cn: 0 };
   };
   GP.instPush = function (o, txt) { const S = this.instS(); o.id = ++S.id; S.of.push(o); this.say(txt, 'up'); return o; };
   GP.instOfferMan = function (R, cat, u, force) { const o = this.instMkMan(R, cat, u, force); return o ? this.instPush(o, R.n + ' valuta di affidarti un mandato ' + M.INST_CAT[cat] + ' da ' + M.f.big(o.size)) : null; };
@@ -9218,6 +9225,7 @@ function openAsset(g) {
       else h += `<div class="note">Ad accumulazione: non stacca nulla, i proventi restano nel prezzo.</div>`;
     }
     if (c === 's') { const ex = M.EXCH[a.ex]; const cx = ex.cu === M.EURI ? 'euro' : M.CUR[ex.cu].n + ' (' + ex.cur + ')'; const mb = w.idxs.filter(x => w.fundMap[x.gid].mem.includes(g)).map(x => x.d.n); h += `<div class="note">Quotata alla ${esc(ex.n)} (${esc(ex.ct)}), valuta: ${esc(cx)}. ${mb.length ? 'Fa parte di: <b>' + mb.map(esc).join(', ') + '</b>.' : 'Non fa parte dei principali indici.'}</div>`; const bd = w.bonds.find(b => b.corp === g); if (bd) h += `<button class="li" data-asset="${bd.gid}" style="width:100%;text-align:left"><div class="t"><b>Obbligazione: ${esc(w.A[bd.gid].name)}</b><small>rating ${bd.def ? 'D' : bd.rat}</small></div></button>`; }
+    if (c === 's') h += '\x01an';
     if (c === 's' && g < M.NS && typeof finHtml === 'function') h += finHtml(g);
     if (c === 's' && g < M.NS) h += `<button class="btn ghost blk" data-deriv="${g}" style="margin:8px 0">Opzioni su ${esc(a.name)}</button>`;
     if (c === 'b' && a.corp) h += `<button class="li" data-asset="${a.issuer}" style="width:100%;text-align:left"><div class="t"><b>Emittente: ${esc(w.A[a.issuer].name)}</b><small>Se il titolo crolla, lo spread del bond si allarga; se l'azienda fallisce il bond va in default</small></div></button>`;
@@ -9226,7 +9234,9 @@ function openAsset(g) {
     if (fn) { h += `<div class="note">${esc(fn.desc || '')}</div><h3>Principali posizioni</h3><div class="card list" style="padding:2px 12px">`; const idx = fn.mem.map((m, i) => i).sort((x, y) => fn.w[y] - fn.w[x]), rowF = i => `<button class="li" data-asset="${fn.mem[i]}"><div class="t"><b>${esc(w.A[fn.mem[i]].name)}</b></div><div class="p num">${F.pc(fn.w[i], 1)}</div></button>`; h += idx.slice(0, 8).map(rowF).join(''); if (idx.length > 8) { const rest = idx.slice(8).reduce((q, i) => q + fn.w[i], 0); h += `<details><summary style="padding:10px 0;cursor:pointer"><b>Altri ${idx.length - 8} titoli</b> · ${F.pc(rest, 1)} — tocca per vederli tutti</summary>${idx.slice(8).map(rowF).join('')}</details>`; } if (fn.cashW > .001) h += `<div class="li"><div class="t"><b>Liquidità</b></div><div class="p num">${F.pc(fn.cashW, 1)}</div></div>`; h += '</div>';  h += expoHtml(g); }
     if (pos) { const v = pos.q * P, pl = (P - pos.c) * pos.q; h += `<h3>La tua posizione</h3><div class="card acc"><div class="grid3"><div class="kv"><small>Quantità</small><b class="num">${F.q(pos.q)}</b></div><div class="kv"><small>Valore</small><b class="num">${eur(v)}</b></div><div class="kv"><small>Utile/Perdita</small><b class="num ${cl(pl)}">${eur(pl)}</b></div></div><div class="note">Prezzo medio ${F.px(pos.c)} · ${F.pct(pos.q > 0 ? P / pos.c - 1 : pos.c / P - 1, 1)}${pos.q < 0 ? ' (short)' : ''}</div><button class="btn ghost blk sm" data-closepos="${g}">Chiudi posizione</button></div>`; }
     if (c === 's' && typeof stockAnalysis === 'function') h += stockAnalysis(g);
+    if (c === 's') h += '\x01so';
     h += corpAssetHtml(g);
+    if (c === 's') h += '\x01or';
     // ordine
     if (G.tradable(g) && !G.over) {
       h += `<h3>Ordine</h3><div class="card"><div class="seg"><button data-side="buy" class="up ${S.side === 'buy' ? 'on' : ''}">${pos && pos.q < 0 ? 'Copri' : 'Compra'}</button><button data-side="sell" class="dn ${S.side === 'sell' ? 'on' : ''}">Vendi</button>${G.canShort(g) ? `<button data-side="short" class="dn ${S.side === 'short' ? 'on' : ''}">Short</button>` : ''}</div>`;
@@ -9241,9 +9251,15 @@ function openAsset(g) {
       { const mp = (G.p.pac || []).filter(o => o.g === g); if (mp.length) h += '<h3>PAC attivi</h3><div class="card">' + mp.map(o => `<div class="row" style="padding:4px 0"><span class="sp"><b class="num">${eur(o.eur)}</b> ${({ 5: 'a settimana', 21: 'al mese', 63: 'a trimestre' })[o.every]} · ${o.done}${o.left ? '/' + o.left : ''} fatti · investiti ${eur(o.tot)}</span><button class="btn ghost sm" data-delpac="${o.id}">Ferma</button></div>`).join('') + '</div>'; }
       const my = G.p.orders.filter(o => o.g === g); if (my.length) { h += '<h3>Ordini attivi</h3><div class="card">' + my.map(o => `<div class="row" style="padding:4px 0"><span class="sp">${o.side === 'buy' ? 'Acquisto' : 'Vendita'} ${o.type === 'limit' ? 'limite' : 'stop'} a <b class="num">${F.px(o.px)}</b></span><button class="btn ghost sm" data-delord="${o.id}">Annulla</button></div>`).join('') + '</div>'; }
     }
+    if (c === 's' && h.indexOf('\x01an') >= 0) {
+      const P2 = h.split(/\x01(an|so|or)/), pt = { ov: P2[0] }; for (let k = 1; k < P2.length; k += 2) pt[P2[k]] = P2[k + 1];
+      const tb = S.tab || 'ov', TB = [['ov', 'Quadro'], ['an', 'Analisi'], ['so', 'Società']];
+      const body = tb === 'ov' ? pt.ov + (pt.or || '') : tb === 'an' ? (pt.an || '') : (pt.so || '<div class="note">Nessun dato societario.</div>');
+      return `<div class="seg" style="margin:8px 0 10px">${TB.map(([k, n]) => `<button data-satab="${k}" class="${tb === k ? 'on' : ''}">${n}</button>`).join('')}</div>` + body;
+    }
     return h;
   }, { wide: true, after: sh => {
-    const ser = locSeries(g, S.range); mountChart($('#a-ch', sh.body), ser.v, ser.d, { fv: ser.fv, id: 'a' });
+    const ser = locSeries(g, S.range); const ac = $('#a-ch', sh.body); if (ac) mountChart(ac, ser.v, ser.d, { fv: ser.fv, id: 'a' });
     const eu = $('#t-eur', sh.body); if (eu) { eu.addEventListener('input', () => { S.eur = eu.value; prev(); }); prev(); }
     { const pe = $('#p-eur', sh.body), pv = $('#p-ev', sh.body), pn = $('#p-n', sh.body); if (pe) { const sv = () => { S.pacEur = pe.value; S.pacEv = +pv.value; S.pacN = pn.value; S.pac = 1; }; pe.addEventListener('input', sv); pv.addEventListener('change', sv); pn.addEventListener('input', sv); } }
     const ot = $('#o-type', sh.body), op = $('#o-px', sh.body); if (ot) { ot.addEventListener('change', () => { S.otype = ot.value; }); op.addEventListener('input', () => { S.opx = op.value; S.otype = ot.value; }); }
@@ -9257,6 +9273,7 @@ function openAsset(g) {
   sh.live = () => { const e = $('#a-px', sh.body); if (e) { const P = w.PX[g], dr = dayRet(g); e.textContent = pxStr(g); const q2 = $('#a-eq', sh.body); if (q2) q2.textContent = eqLine(g); const d = $('#a-dr', sh.body); d.className = 'num ' + cl(dr); d.textContent = F.pct(dr, 2) + ' oggi'; } };
   sh.onAct = (t) => {
     const d = t.dataset;
+    if (d.satab) { S.tab = d.satab; sh.render(); return true; }
     if (d.rng) { S.range = +d.rng; sh.render(); return true; }
     if (d.side) { S.side = d.side; sh.render(); return true; }
     if (d.watch) { const i = G.p.watch.indexOf(g); if (i >= 0) G.p.watch.splice(i, 1); else G.p.watch.push(g); sh.render(); return true; }
@@ -9341,20 +9358,21 @@ function openCompany(id) {
   let c = G.p.companies.find(x => x.id === id); if (!c) return; const T = M.CTYPES[c.type]; let float = .3;
   const sh = openSheet(esc(c.name), () => {
     c = G.p.companies.find(x => x.id === id); if (!c) { return '<div class="note">Società non più disponibile.</div>'; } G.refreshCompany(c); const m = c.m;
-    let h = `<div class="note">${T.n}${c.listed ? ' · quotata come <b>' + esc(G.tkOf(c.gid)) + '</b>' : ''}</div><div class="grid3">${kvh('Valore', F.big(G.companyEquity(c)))}${kvh('Cassa', eur(c.cash), c.cash < 0 ? 'dn' : '')}${kvh('Debito', eur(c.debt))}${kvh('Ricavi/mese', eur(m.rev))}${kvh('EBITDA/mese', eur(m.ebitda), cl(m.ebitda))}${kvh('Utile/mese', eur(m.net), cl(m.net))}${kvh('Vendite', F.n0(m.units) + ' ' + T.u)}${kvh('Capacità', F.pc(m.util, 0) + ' usata')}${kvh('Qualità / Brand', Math.round(c.quality) + ' / ' + Math.round(c.brand))}</div>`;
+    let h = `<div class="card acc"><div class="row"><div class="sp"><small class="mut">Valore dell'azienda</small><div class="hero num" style="margin:0">${F.big(G.companyEquity(c))}</div></div><div style="text-align:right"><small class="mut">Utile / mese</small><div><b class="num ${cl(m.net)}" style="font-size:18px">${eur(m.net)}</b></div></div></div><div class="note" style="margin:6px 0 0">${T.n}${c.listed ? ' · quotata come <b>' + esc(G.tkOf(c.gid)) + '</b>' : ''}${c.hired ? ' · sei l’amministratore delegato' : ''}</div></div><div class="grid3">${kvh('Ricavi/mese', eur(m.rev))}${kvh('EBITDA/mese', eur(m.ebitda), cl(m.ebitda))}${kvh('Vendite', F.n0(m.units) + ' ' + T.u)}${kvh('Cassa', eur(c.cash), c.cash < 0 ? 'dn' : '')}${kvh('Debito', eur(c.debt))}${kvh('Capacità', F.pc(m.util, 0) + ' usata')}</div><div class="card" style="margin-top:8px"><div class="row"><span class="sp">Qualità</span><b class="num">${Math.round(c.quality)}</b></div><div class="bar" style="margin:4px 0 8px;height:6px"><i style="width:${Math.max(2, Math.min(100, Math.round(c.quality)))}%"></i></div><div class="row"><span class="sp">Brand</span><b class="num">${Math.round(c.brand)}</b></div><div class="bar" style="margin:4px 0 0;height:6px"><i style="width:${Math.max(2, Math.min(100, Math.round(c.brand)))}%"></i></div></div>`;
     if (m.util > .98) h += `<div class="msg ok" style="background:var(--acf);color:var(--ac)">Domanda superiore alla capacità: assumi personale, alza i prezzi o apri una sede.</div>`; else if (m.util < .55) h += `<div class="msg" style="background:var(--acf);color:var(--ac)">Poca domanda rispetto al personale: abbassa i prezzi, investi in marketing o riduci l'organico.</div>`;
     if (c.lastEv) h += `<div class="note">Ultimo evento: ${esc(c.lastEv)}</div>`;
     if (c.hist.length > 1) h += `<h3>EBITDA mensile</h3>${bars(c.hist.slice(-24).map(x => x.eb), { h: 90 })}`;
     h += coPlus(c);
-    h += `<h3>Gestione</h3><div class="card">${stp('price', 'Prezzo (' + T.u + ')', F.n2(c.price))}${stp('mkt', 'Marketing / mese', eur(c.mkt))}${stp('rnd', 'Ricerca e sviluppo / mese', eur(c.rnd))}${stp('emp', T.en || 'Dipendenti', c.emp)}<div class="note">Prezzo di riferimento del mercato: ${F.n2(m.refP)}. Più il prezzo è alto, meno domanda; qualità e brand compensano.</div></div>`;
+    h += '\x01mg'; h += `<div class="note" style="margin:0 0 8px">Qui regoli come lavora l’azienda: prezzo, marketing, ricerca e personale.</div><div class="card">${stp('price', 'Prezzo (' + T.u + ')', F.n2(c.price))}${stp('mkt', 'Marketing / mese', eur(c.mkt))}${stp('rnd', 'Ricerca e sviluppo / mese', eur(c.rnd))}${stp('emp', T.en || 'Dipendenti', c.emp)}<div class="note">Prezzo di riferimento del mercato: ${F.n2(m.refP)}. Più il prezzo è alto, meno domanda; qualità e brand compensano.</div></div>`;
     h += coQB(c);
-    h += `<div class="grid2"><button class="btn ghost" data-cx="auto">Automazione ${c.auto}/5<br><small class="mut">${eur(Math.round(T.start * .25 * (1 + .5 * c.auto) / 1000) * 1000)}</small></button><button class="btn ghost" data-cx="site">Nuova sede (${c.sites}/100)<br><small class="mut">${eur(Math.round(T.start * (1 + .1 * (c.sites - 1)) / 1000) * 1000)}</small></button></div>`;
+    h += '\x01gr'; h += `<div class="note" style="margin:0 0 8px">Qui fai crescere l’azienda: automazione, nuove sedi, franchising e amministratore delegato.</div><div class="grid2"><button class="btn ghost" data-cx="auto">Automazione ${c.auto}/5<br><small class="mut">${eur(Math.round(T.start * .25 * (1 + .5 * c.auto) / 1000) * 1000)}</small></button><button class="btn ghost" data-cx="site">Nuova sede (${c.sites}/100)<br><small class="mut">${eur(Math.round(T.start * (1 + .1 * (c.sites - 1)) / 1000) * 1000)}</small></button></div>`;
     h += coFran(c) + (c.hired ? '' : coCeo(c));
-    h += `<h3>Finanza</h3><div class="card"><input class="inp num" id="amt" inputmode="decimal" placeholder="Importo in euro"><div class="grid2" style="margin-top:8px"><button class="btn ghost sm" data-fa="borrow">Prendi prestito</button><button class="btn ghost sm" data-fa="repay">Rimborsa debito</button>${c.listed || c.hired ? '' : '<button class="btn ghost sm" data-fa="inject">Versa capitale</button><button class="btn ghost sm" data-fa="withdraw">Preleva utili</button>'}${c.listed ? '<button class="btn ghost sm" data-fa="buyback">Riacquisto azioni</button>' : ''}</div><div class="note">Credito ancora disponibile: ${eur(G.maxDebt(c))} · tasso ${F.n2(G.w.pol + 3.5)}%</div><div id="m"></div></div>`;
+    h += '\x01fi'; h += `<div class="note" style="margin:0 0 8px">Prestiti, capitale, quotazione in Borsa e vendita.</div><div class="card"><input class="inp num" id="amt" inputmode="decimal" placeholder="Importo in euro"><div class="grid2" style="margin-top:8px"><button class="btn ghost sm" data-fa="borrow">Prendi prestito</button><button class="btn ghost sm" data-fa="repay">Rimborsa debito</button>${c.listed || c.hired ? '' : '<button class="btn ghost sm" data-fa="inject">Versa capitale</button><button class="btn ghost sm" data-fa="withdraw">Preleva utili</button>'}${c.listed ? '<button class="btn ghost sm" data-fa="buyback">Riacquisto azioni</button>' : ''}</div><div class="note">Credito ancora disponibile: ${eur(G.maxDebt(c))} · tasso ${F.n2(G.w.pol + 3.5)}%</div><div id="m"></div></div>`;
     if (c.hired) h += `<div class="note">Sei l'amministratore delegato: la società appartiene agli azionisti. Non puoi prelevare cassa, venderla o quotarla; il tuo compito è raggiungere gli obiettivi del CdA.</div>`; else if (!c.listed) { const ip = G.ipoInfo(c); h += `<h3>Quotazione in Borsa</h3><div class="card">${ip.ok ? `<div class="note" style="margin-top:0">Valore stimato ${eur(ip.ev)}. Colloca una quota del capitale per raccogliere liquidità.</div>${exSelectHtml()}<label class="f">Quota collocata: ${F.pc(float, 0)}</label><input type="range" id="fl" min="10" max="49" value="${Math.round(float * 100)}"><button class="btn ac blk" data-ipo>Quota in Borsa</button>` : `<div class="note" style="margin:0">${esc(ip.why)}</div>`}</div>`; h += `<button class="btn ghost blk" data-sellco style="margin-top:8px">Vendi la società (≈ ${eur(G.companyEquity(c) * .92)})</button>`; }
     else h += `<div class="note">Hai il ${F.pc((G.p.pos[c.gid] ? G.p.pos[c.gid].q : 0) / c.sharesTot, 0)} del capitale. La società distribuisce dividendi ogni mese. Per vendere le azioni apri il titolo dal Mercato.</div><button class="btn ghost blk" data-asset="${c.gid}">Apri il titolo</button>`;
-    h += corpCompanyHtml(c);
-    return h;
+    h += '\x01co'; h += corpCompanyHtml(c);
+    { const P = h.split(/\x01(mg|gr|fi|co)/), parts = { ov: P[0] }; for (let k = 1; k < P.length; k += 2) parts[P[k]] = P[k + 1]; const tb = coTab[id] && parts[coTab[id]] !== undefined ? coTab[id] : 'ov', TB = [['ov', 'Quadro'], ['mg', 'Gestione'], ['gr', 'Crescita'], ['fi', 'Finanza'], ['co', 'Gruppo']].filter(x => parts[x[0]] !== undefined && (x[0] === 'ov' || String(parts[x[0]]).trim()));
+      return `<div class="seg" style="margin:0 0 10px">${TB.map(([k, n]) => `<button data-cotab="${k}" class="${tb === k ? 'on' : ''}">${n}</button>`).join('')}</div>` + parts[tb]; }
   }, { wide: true, after: sh => { sh.autoR = () => sh.render(); for (const [k, key] of [['data-cq', 'q'], ['data-cb', 'b']]) { const r = sh.body.querySelector('[' + k + ']'); if (r) r.addEventListener('change', () => { coT[id] = coT[id] || {}; coT[id][key] = +r.value; sh.render(); }); } const fl = $('#fl', sh.body); if (fl) fl.addEventListener('input', () => { float = fl.value / 100; fl.previousElementSibling.textContent = 'Quota collocata: ' + F.pc(float, 0); }); } });
   sh.onAct = t => {
     const d = t.dataset; c = G.p.companies.find(x => x.id === id); if (!c) { sh.close(); return true; }
@@ -9366,6 +9384,7 @@ function openCompany(id) {
       else if (k === 'emp') { const r = G.hire(c, s); if (!r.ok) { toast(r.msg, true); return true; } }
       sh.render(); return true;
     }
+    if (d.cotab) { coTab[id] = d.cotab; sh.render(); return true; }
     if (d.coo) { coOpen[d.coo] = !coOpen[d.coo]; sh.render(); return true; }
     if (d.cpos !== undefined) { G.setCoPos(c, +d.cpos); sh.render(); refresh(true); return true; }
     if (d.cqa) { G.setCo(c, 'rnd', G.coReqBudget(c, 'q', (coT[c.id] || {}).q || Math.round(c.quality))); sh.render(); refresh(true); return true; }
@@ -9713,6 +9732,7 @@ ${S.role === 'banchiere' ? `<label class="f">Tipo di banca</label><div class="se
 }
 
 /* ============ Imprese personali: schede di dettaglio (conto economico, bilancio, mercato, persone, valutazione, storico) ============ */
+const coTab = {};
 const coOpen = { pl: true, hi: true };
 function coAcc(k, t, sub, body) {
   return `<button class="card" data-coo="${k}" style="width:100%;text-align:left;display:flex;gap:8px;align-items:center;margin-top:8px"><b class="sp">${t}</b><span class="note" style="margin:0">${sub || ''}</span><span style="font-size:16px">${coOpen[k] ? '▾' : '▸'}</span></button>${coOpen[k] ? body : ''}`;
@@ -10051,7 +10071,7 @@ function openTutorial(first) {
   const S = { n: 0 };
   const P = [
     ['Obiettivo', `<p><b>Batti gli altri giocatori.</b> Nella tua stagione (da 1 a 10 anni) competi contro 22–25 giocatori simulati, ciascuno con la sua personalità. Vince chi ottiene il rendimento percentuale più alto sul patrimonio iniziale.</p><p>Il patrimonio conta tutto: portafoglio, imprese, società di gestione e banca. A fine stagione guadagni o perdi <b>rating</b>; chiudere nel primo quarto sblocca i livelli più difficili.</p>`],
-    ['Il tempo scorre', `<p>Premi <b>▶ Avvia</b> per far scorrere il tempo (<b>Pausa</b> lo ferma) e scegli la velocità con <b>1×, 5×, 20×</b>. Con <b>Salta</b> avanzi subito di <b>1 giorno</b>, <b>1 settimana</b> o <b>1 mese</b>. Quando il gioco è fermo il mercato non si muove: puoi ragionare con calma.</p><p>Notizie, voci e post dei rivali arrivano ogni giorno. Le notizie sono certe, le voci no.</p>`],
+    ['Il tempo scorre', `<p>Premi <b>▶ Avvia</b> per far scorrere il tempo (<b>Pausa</b> lo ferma) e scegli la velocità con <b>1×, 2×, 3×, 5×</b> (5× è il massimo). Con <b>Salta</b> avanzi subito di <b>1 giorno</b>, <b>1 settimana</b> o <b>1 mese</b>. Quando il gioco è fermo il mercato non si muove: puoi ragionare con calma.</p><p>Notizie, voci e post dei rivali arrivano ogni giorno. Le notizie sono certe, le voci no.</p>`],
     ['Il mondo', `<p><b>${F.n0(M.NS)} azioni</b> su <b>${M.EXCH.length} borse</b> (da Milano a Wall Street, da Tokyo a Riad), <b>${M.IDX.length} indici</b> come FTSE MIB, DAX, S&amp;P 500, Nikkei 225 e Hang Seng.</p><p>Poi <b>21 valute</b> con i loro cambi, materie prime, cripto, titoli di Stato di 14 paesi, obbligazioni societarie, ETF e fondi. Ogni titolo è quotato nella sua valuta (puoi vederlo anche in euro dal Menu) e il tuo patrimonio è in euro: il cambio conta! In <b>Mercato → Borse</b> trovi il numero di società quotate di ogni piazza.</p>`],
     ['Come si investe', `<p>Apri uno strumento e scegli <b>Compra</b>, <b>Vendi</b> o <b>Short</b>. Ci sono spread, commissioni e tasse del 26% sulle plusvalenze: operare troppo costa.</p><p>Per diversificare usa gli <b>ETF</b> sugli indici. Per scommettere sul rialzo di un'azienda guarda utili, PE e dividendi. Puoi usare ordini limite e stop e, se la partita lo consente, la leva fino a 3×.</p>`],
     ['Rivali e social', `<p>In <b>Sfida</b> vedi la classifica, il <b>rivale diretto</b> che ti precede e il <b>Social</b>: i bot commentano il mercato e danno consigli. Gli insider a volte dicono la verità, a volte bluffano.</p><p>Quando il mercato crolla alcuni vanno in panico, quando risale arriva il FOMO: il loro umore sposta davvero i prezzi dei titoli piccoli.</p>`],
@@ -12536,7 +12556,7 @@ function applyTheme(t) { const r = document.documentElement; if (t === 'dark' ||
 function goHome() { while (ui.sheets.length) ui.sheets[ui.sheets.length - 1].close(); ui.tab = 'mer'; ui.cls = 's'; ui.q = ''; ui.sec = -1; ui.sub = -1; ui.fz = {}; ui.reg = -1; ui.exc = -1; ui.page = 1; ui.sort = 'cap'; ui.sfi = 'cl'; refresh(true); const m = $('#main'); if (m) m.scrollTop = 0; }
 function buildApp() {
   try { const t = localStorage.getItem('mv_theme'); if (t) document.documentElement.setAttribute('data-theme', t); ui.loc = localStorage.getItem('mv_loc') !== '0'; } catch (e) { }
-  const app = $('#app'); app.innerHTML = `<header class="top"><div class="brand">Mercato <i>Vivo</i></div><div class="nwbox"><b class="num" id="h-nw"></b><small class="num" id="h-ch"></small></div><div class="ctl"><div class="tg"><button class="cb ico" data-home id="b-home" aria-label="Home">⌂</button><button class="cb ico" data-theme id="b-theme" aria-label="Tema chiaro o scuro">☾</button><span class="date" id="h-date"></span></div><div class="tg"><button class="cb pl" id="b-play" data-play title="Avvia / Pausa (barra spaziatrice)" aria-label="Avvia o ferma il tempo">▶ Avvia</button><div class="sg" role="group" aria-label="Velocità del tempo"><button class="cb on" data-speed="1" title="Velocità normale (tasto 1)">1×</button><button class="cb" data-speed="5" title="5 volte più veloce (tasto 2)">5×</button><button class="cb" data-speed="20" title="20 volte più veloce (tasto 3)">20×</button></div></div><div class="tg"><span class="lb">Salta</span><button class="cb sk" data-adv="1" title="Avanza di un giorno (tasto G)">1 giorno</button><button class="cb sk" data-adv="5" title="Avanza di una settimana (tasto S)">1 sett.</button><button class="cb sk" data-adv="21" title="Avanza di un mese (tasto M)">1 mese</button></div></div></header><main id="main"></main><nav class="tabs">${TABS.map(([k, n]) => `<button data-tab="${k}"><svg viewBox="0 0 24 24">${SV[k]}</svg>${n}</button>`).join('')}</nav>`;
+  const app = $('#app'); app.innerHTML = `<header class="top"><div class="brand">Mercato <i>Vivo</i></div><div class="nwbox"><b class="num" id="h-nw"></b><small class="num" id="h-ch"></small></div><div class="ctl"><div class="tg"><button class="cb ico" data-home id="b-home" aria-label="Home">⌂</button><button class="cb ico" data-theme id="b-theme" aria-label="Tema chiaro o scuro">☾</button><span class="date" id="h-date"></span></div><div class="tg"><button class="cb pl" id="b-play" data-play title="Avvia / Pausa (barra spaziatrice)" aria-label="Avvia o ferma il tempo">▶ Avvia</button><div class="sg" role="group" aria-label="Velocità del tempo"><button class="cb on" data-speed="1" title="Velocità normale (tasto 1)">1×</button><button class="cb" data-speed="2" title="2 volte più veloce (tasto 2)">2×</button><button class="cb" data-speed="3" title="3 volte più veloce (tasto 3)">3×</button><button class="cb" data-speed="5" title="5 volte più veloce, il massimo (tasto 4)">5×</button></div></div><div class="tg"><span class="lb">Salta</span><button class="cb sk" data-adv="1" title="Avanza di un giorno (tasto G)">1 giorno</button><button class="cb sk" data-adv="5" title="Avanza di una settimana (tasto S)">1 sett.</button><button class="cb sk" data-adv="21" title="Avanza di un mese (tasto M)">1 mese</button></div></div></header><main id="main"></main><nav class="tabs">${TABS.map(([k, n]) => `<button data-tab="${k}"><svg viewBox="0 0 24 24">${SV[k]}</svg>${n}</button>`).join('')}</nav>`;
 }
 function setGame(g) { while (ui.sheets.length) ui.sheets[ui.sheets.length - 1].close(); stopRun(); G = g; ui.overShown = false; ui.lastLog = G.log[0]; ui.page = 1; ui.q = ''; lastPubRet = null; refresh(true); }
 function stopRun() { ui.run = false; const b = $('#b-play'); if (b) b.textContent = '▶ Avvia'; }
@@ -12693,7 +12713,7 @@ boot();
 
 document.addEventListener('keydown', e => {
   if (!G || e.metaKey || e.ctrlKey || e.altKey) return; const t = e.target; if (t && /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)) return; const k = e.key.toLowerCase(); let b = null;
-  if (k === ' ') b = $('#b-play'); else if (k === '1') b = document.querySelector('[data-speed="1"]'); else if (k === '2') b = document.querySelector('[data-speed="5"]'); else if (k === '3') b = document.querySelector('[data-speed="20"]'); else if (k === 'g') b = document.querySelector('[data-adv="1"]'); else if (k === 's') b = document.querySelector('[data-adv="5"]'); else if (k === 'm') b = document.querySelector('[data-adv="21"]');
+  if (k === ' ') b = $('#b-play'); else if (k === '1') b = document.querySelector('[data-speed="1"]'); else if (k === '2') b = document.querySelector('[data-speed="2"]'); else if (k === '3') b = document.querySelector('[data-speed="3"]'); else if (k === '4') b = document.querySelector('[data-speed="5"]'); else if (k === 'g') b = document.querySelector('[data-adv="1"]'); else if (k === 's') b = document.querySelector('[data-adv="5"]'); else if (k === 'm') b = document.querySelector('[data-adv="21"]');
   if (b && !b.disabled && !document.querySelector('.start:not([hidden])')) { e.preventDefault(); b.click(); }
 });
 
