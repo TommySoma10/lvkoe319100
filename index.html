@@ -287,7 +287,7 @@ M.CM = [
   { n: 'Cacao', tk: 'CACAO', u: 'tonn.', p: 5200, vol: 2.4, b: 0, gl: .8, grp: 2 },
   { n: 'Zucchero', tk: 'ZUCCHERO', u: 'tonn.', p: 520, vol: 1.6, b: .05, gl: .9, grp: 2 }
 ];
-M.VER = 'v3.9.1';
+M.VER = 'v3.16';
 M.CT = [
   { cur: 'EUR', n: 'Italia', bn: 'BTP', tkc: 'BTP', off: .15, base: 1.30, vol: 1.0, tn: [2, 5, 10, 30] },
   { cur: 'EUR', n: 'Germania', bn: 'Bund', tkc: 'BUN', off: -.25, base: 0, vol: .5, tn: [2, 5, 10, 30] },
@@ -542,7 +542,42 @@ const REAL = {
   tr: ['Yıldız', 'Demir', 'Kaya', 'Aydın', 'Çelik', 'Anadolu', 'Ege', 'Marmara', 'Karadeniz', 'Toros', 'Boğaziçi', 'Kızılırmak', 'Trakya', 'Akdeniz', 'Kapadokya', 'Selçuk', 'Osman', 'Doğan', 'Şahin', 'Arslan'],
   el: ['Pappas', 'Georgiou', 'Nikolaou', 'Alexiou', 'Aegean', 'Attiki', 'Ionian', 'Kriti', 'Makedonia', 'Thessalia', 'Peloponnisos', 'Hellenic', 'Olympos', 'Delphi', 'Karras', 'Stavros', 'Mykonos', 'Rodos', 'Pindos', 'Kyklades']
 };
+const IT_STEMS = ['Colombo', 'Brambilla', 'Galbiati', 'Sartori', 'Donati', 'Marchetti', 'Villa', 'Moretti', 'Bernardi', 'Fumagalli', 'Pellegrini', 'Gatti', 'Ferraris', 'Vitale', 'Leone', 'Basile', 'Lombardo', 'Monti', 'Silvestri', 'Orlando', 'Guerra', 'Ruggeri', 'Palumbo', 'Sala', 'Bonetti', 'Cattaneo', 'Mazzoni', 'Piccoli', 'Tosi', 'Carbone', 'Negri', 'Riva', 'Zanetti', 'Bellini', 'Ricci', 'Longo', 'Serra', 'Valentini', 'Fabbri', 'Conte', 'Paoletti', 'Gentile', 'Mancini', 'Morelli', 'Giuliani', 'Rossetti', 'Bassi', 'Arcari', 'Baldini', 'Ghezzi', 'Tagliabue', 'Cavallo', 'Righi', 'Pavesi', 'Orsini', 'Sanna', 'Pinna', 'Cossu', 'Carta', 'Murgia', 'Floris', 'Perrone', 'Messina', 'Grasso', 'Amato', 'Greco', 'Villani', 'Rota', 'Locatelli', 'Mauri', 'Sironi', 'Vimercati', 'Redaelli', 'Casiraghi', 'Crippa', 'Mapelli', 'Cereda', 'Spada', 'Bonfanti', 'Bosisio', 'Alpi', 'Appennino', 'Dolomiti', 'Garda', 'Verbano', 'Ticino', 'Sebino', 'Adda', 'Trebbia', 'Magra', 'Arno', 'Tevere', 'Ombrone', 'Piave', 'Isonzo', 'Brenta', 'Sele', 'Salento', 'Gargano', 'Ciociaria', 'Maiella', 'Sila', 'Aspromonte', 'Madonie', 'Barbagia', 'Gallura', 'Franciacorta', 'Lunigiana', 'Garfagnana', 'Casentino', 'Valsesia', 'Valcamonica', 'Valdinievole', 'Valpolicella', 'Monferrato', 'Roero', 'Langhe', 'Polesine', 'Carso', 'Cilento', 'Irpinia', 'Conero', 'Sibillini', 'Argentario', 'Versilia', 'Riviera', 'Levante', 'Ponente', 'Tramontana', 'Mistral', 'Meridiana', 'Orizzonte', 'Cardinale', 'Sestante', 'Pegaso', 'Cometa', 'Ambra', 'Granito'];
+const NS35 = {
+  byma: ['Pampa', 'Patagonia', 'Cuyo', 'Mendoza', 'Rosario', 'Córdoba', 'Tucumán', 'Salta', 'Chaco', 'Litoral', 'Pampeana', 'Andina', 'Austral', 'Río de la Plata', 'Paraná', 'Uruguay', 'Bariloche', 'Ushuaia', 'Aconcagua', 'Gaucho', 'Chacarera', 'Sarmiento', 'Belgrano', 'Quiroga', 'Ferreyra', 'Acosta', 'Benítez', 'Domínguez', 'Luna', 'Molina', 'Sosa', 'Peralta', 'Ledesma', 'Figueroa', 'Cabrera', 'Ibarra', 'Medina', 'Rojas', 'Villalba', 'Giménez'],
+  bvl: ['Andes', 'Pacífico', 'Amazonía', 'Titicaca', 'Cusco', 'Arequipa', 'Trujillo', 'Piura', 'Chavín', 'Nazca', 'Huascarán', 'Inca', 'Quechua', 'Urubamba', 'Marañón', 'Ucayali', 'Chimú', 'Paracas', 'Sechín', 'Vargas', 'Quispe', 'Huamán', 'Chávez', 'Mendoza', 'Paredes', 'Cárdenas', 'Salinas', 'Valdivia', 'Espinoza', 'Bustamante', 'Carrión', 'Zevallos', 'Rivas', 'Tello', 'Palacios'],
+  psx: ['Indus', 'Karakoram', 'Sindh', 'Punjab', 'Lahore', 'Multan', 'Hunza', 'Chenab', 'Jhelum', 'Ravi', 'Sutlej', 'Khyber', 'Baloch', 'Makran', 'Margalla', 'Shalimar', 'Faisal', 'Hamza', 'Rehman', 'Qureshi', 'Siddiqui', 'Chaudhry', 'Malik', 'Javed', 'Akhtar', 'Hashmi', 'Saeed', 'Farooq', 'Mirza', 'Baig', 'Anwar', 'Zaman', 'Ghazi', 'Nishat', 'Gwadar', 'Hazara', 'Swat', 'Chitral'],
+  ngx: ['Niger', 'Benue', 'Eko', 'Kano', 'Ibadan', 'Calabar', 'Abuja', 'Delta', 'Anambra', 'Oyo', 'Ogun', 'Enugu', 'Jos', 'Sahel', 'Savannah', 'Harmattan', 'Okafor', 'Adeyemi', 'Balogun', 'Eze', 'Nwosu', 'Okonkwo', 'Adebayo', 'Olawale', 'Abubakar', 'Danjuma', 'Bello', 'Ogunleye', 'Chukwu', 'Igwe', 'Obi', 'Ojo', 'Yaro', 'Zaria', 'Bauchi', 'Lekki', 'Osun', 'Rivers'],
+  nse: ['Simba', 'Tembo', 'Kilimanjaro', 'Rift', 'Mara', 'Tsavo', 'Amboseli', 'Naivasha', 'Nakuru', 'Mombasa', 'Kisumu', 'Lamu', 'Mwangi', 'Kamau', 'Otieno', 'Njoroge', 'Wanjiru', 'Kiprop', 'Omondi', 'Mutua', 'Kariuki', 'Odhiambo', 'Kimani', 'Wekesa', 'Chebet', 'Baraka', 'Jambo', 'Umoja', 'Sawa', 'Pwani', 'Nyali', 'Kipepeo', 'Savanna'],
+  csm: ['Atlas', 'Rif', 'Souss', 'Marrakech', 'Fès', 'Meknès', 'Tanger', 'Agadir', 'Essaouira', 'Chefchaouen', 'Oasis', 'Médina', 'Kasbah', 'Sahara', 'Tafilalet', 'Ouarzazate', 'Benali', 'Alaoui', 'Idrissi', 'Tazi', 'Berrada', 'Lahlou', 'Bennani', 'Cherkaoui', 'Fassi', 'Skalli', 'Mekouar', 'Lamrani', 'Zniber', 'Haddad', 'Amrani', 'Doukkala', 'Gharb', 'Tadla', 'Chaouia', 'Anfa'],
+  kwt: ['Al Noor', 'Al Bahar', 'Al Salam', 'Al Watan', 'Al Khaleej', 'Al Safwa', 'Al Manar', 'Al Rawda', 'Al Sharq', 'Al Wafra', 'Al Jahra', 'Al Dana', 'Al Fajr', 'Al Hilal', 'Al Nakheel', 'Al Sadu', 'Al Marsa', 'Al Qasr', 'Al Najma', 'Al Wahat', 'Al Ufuq', 'Al Faisal', 'Al Mansour', 'Al Rashid', 'Al Ghanim', 'Al Thuraya', 'Al Majd', 'Al Basma', 'Al Iwan', 'Al Yarmouk', 'Al Khair', 'Al Tamimi'],
+  tll: ['Saaremaa', 'Hiiumaa', 'Peipsi', 'Pärnu', 'Tartu', 'Narva', 'Viru', 'Läänemere', 'Emajõgi', 'Vooremaa', 'Otepää', 'Haapsalu', 'Rakvere', 'Sepp', 'Tamm', 'Saar', 'Mägi', 'Kask', 'Rebane', 'Ilves', 'Koppel', 'Lepik', 'Kukk', 'Pärn', 'Oja', 'Põder', 'Luik', 'Jõgi', 'Rand', 'Laine'],
+  rig: ['Daugava', 'Gauja', 'Kurzeme', 'Vidzeme', 'Latgale', 'Zemgale', 'Jūrmala', 'Liepāja', 'Sigulda', 'Rēzekne', 'Ventspils', 'Amata', 'Kalnins', 'Ozols', 'Liepa', 'Bērziņš', 'Krūmiņš', 'Ozoliņš', 'Kalniņš', 'Eglītis', 'Zariņš', 'Balodis', 'Jansons', 'Vītols', 'Priede', 'Lapsa', 'Vilks', 'Lācis', 'Baltais', 'Zeltaine'],
+  vln: ['Nemunas', 'Neris', 'Žemaitija', 'Aukštaitija', 'Dzūkija', 'Kaunas', 'Klaipėda', 'Šiauliai', 'Palanga', 'Trakai', 'Nida', 'Kuršių', 'Baltija', 'Kazlauskas', 'Petrauskas', 'Jankauskas', 'Butkus', 'Paulauskas', 'Stankevičius', 'Vaitkus', 'Žukauskas', 'Mockus', 'Gedimino', 'Vytautas', 'Rūta', 'Ąžuolas', 'Eglė', 'Žalgiris', 'Gintaras', 'Dubysa'],
+  lux: ['Moselle', 'Alzette', 'Sûre', 'Ardennes', 'Gutland', 'Éislek', 'Müllerthal', 'Clervaux', 'Echternach', 'Vianden', 'Diekirch', 'Grevenmacher', 'Wiltz', 'Remich', 'Schengen', 'Kirchberg', 'Weber', 'Muller', 'Schmit', 'Wagner', 'Hoffmann', 'Thill', 'Kieffer', 'Reuter', 'Schroeder', 'Mersch', 'Bettendorf', 'Steinmetz', 'Kremer', 'Welter', 'Feltgen']
+};
+/* nomi veri (ext >= 37): niente sillabe a caso */
+const EN_SURN = ['Harlow', 'Whitfield', 'Calloway', 'Pemberton', 'Hargrove', 'Lockwood', 'Thornbury', 'Fairbanks', 'Kingsley', 'Prescott', 'Langdon', 'Merrick', 'Sutton', 'Wexford', 'Aldridge', 'Bannister', 'Carlisle', 'Dunmore', 'Everett', 'Fenwick', 'Garrick', 'Hollis', 'Jarvis', 'Kendrick', 'Lyndon', 'Maddox', 'Norwood', 'Osborne', 'Pickering', 'Quinlan', 'Radcliffe', 'Stanhope', 'Tavistock', 'Underhill', 'Vaughan', 'Wetherby', 'Yardley', 'Ashworth', 'Blackwell', 'Cranston', 'Davenport', 'Eastwood', 'Fletcher', 'Gresham', 'Hawthorne', 'Islington', 'Kirkwood', 'Lancaster', 'Mallory', 'Nettleton', 'Oakley', 'Pritchard', 'Ravenscroft', 'Saxton', 'Thackeray', 'Upton', 'Vickers', 'Warrington', 'Abernathy', 'Bradshaw', 'Caldwell', 'Dalton', 'Emerson', 'Fairchild', 'Gallagher', 'Haddon', 'Irving', 'Jennings', 'Kimball', 'Larkin', 'Mercer', 'Nolan', 'Overton', 'Parrish', 'Quincy', 'Rawlings', 'Sheridan', 'Tennyson', 'Ulrich', 'Valentine', 'Whitaker', 'Yates', 'Zimmer', 'Ainsley', 'Brantley', 'Corbett', 'Drummond', 'Ellsworth', 'Farrington', 'Gilmore', 'Hartley', 'Kessler', 'Linwood', 'Montague', 'Northam', 'Orchard', 'Pennington', 'Redmond', 'Sinclair', 'Trevor', 'Wainwright', 'Atwood', 'Beckett', 'Chandler', 'Donovan', 'Fulton', 'Grafton', 'Holbrook', 'Kenyon', 'Lombard', 'Marlowe', 'Newbury', 'Oldham', 'Prentice', 'Rutland', 'Stirling', 'Tolliver', 'Weston', 'Winslow', 'Carver', 'Hudson', 'Mitchell', 'Calder', 'Dawson', 'Ellis', 'Foster', 'Graham', 'Holden', 'Jordan', 'Keller', 'Lawson', 'Morgan', 'Nelson', 'Palmer', 'Quinn', 'Reeves', 'Spencer', 'Turner', 'Vance', 'Walker', 'Barlow', 'Chapman', 'Dixon', 'Eaton', 'Finch', 'Gordon', 'Harper', 'Ingles', 'Jessup', 'Kemp', 'Lowell', 'Marsh', 'Newell', 'Oliver', 'Parker', 'Rhodes', 'Shaw', 'Tucker', 'Wade', 'Archer', 'Brewster', 'Cooper', 'Dalby', 'Egerton', 'Frost', 'Gibbs', 'Hamlin', 'Irwin', 'Jolley', 'Kirby', 'Lyle', 'Mason', 'Noble', 'Owens', 'Pryor', 'Rowe', 'Stokes', 'Tate', 'Vernon', 'Wells', 'Young', 'Hale', 'Bishop', 'Abbot', 'Armitage', 'Blythe', 'Cobham', 'Dexter', 'Fraser', 'Gaines', 'Hutton', 'Ives', 'Kerr', 'Lacey', 'Mayfield', 'Neville', 'Ogden', 'Pratt', 'Roper', 'Selwyn', 'Thorne', 'Walsh', 'Yorke'];
+const cmp = (A, B, cap) => { const o = []; for (const a of A) for (const b of B) o.push(a + b); return o; };
+const ja_pool = ['Yamada', 'Takeda', 'Hayashi', 'Kimura', 'Matsuda', 'Ishikawa', 'Fujimoto', 'Okada', 'Hasegawa', 'Sakamoto', 'Nagano', 'Mizuno', 'Kitagawa', 'Higashiyama', 'Minamikaze', 'Shirakawa', 'Kurokawa', 'Aoyama', 'Tsukuba', 'Hokuriku', 'Setouchi', 'Tohoku', 'Kansai', 'Kyushu', 'Shinano', 'Echigo', 'Tosa', 'Satsuma', 'Awaji', 'Mutsu', 'Dewa', 'Kaga', 'Wakayama', 'Sakura', 'Asahi', 'Kawabata', 'Morita', 'Ogawa', 'Tanabe', 'Nakagawa', 'Inoue', 'Kondo', 'Saito', 'Ueda', 'Noguchi', 'Iwasaki', 'Kamiya', 'Arai', 'Sugiyama', 'Matsubara', 'Fukuda', 'Maeda', 'Harada', 'Nomura', 'Shimizu', 'Hirose', 'Takagi', 'Miyazaki', 'Ohashi', 'Yoshida', 'Tachibana', 'Sasaki', 'Kojima', 'Ono', 'Endo', 'Hoshino', 'Kikuchi', 'Imai', 'Taniguchi', 'Okamoto', 'Murata', 'Kuwabara'].concat(cmp(['Kita', 'Minami', 'Higashi', 'Nishi', 'Naka', 'Shin', 'Taka', 'Yama', 'Kawa', 'Mori', 'Ishi', 'Hana', 'Tsuki', 'Asahi', 'Sakura', 'Aoi', 'Shira', 'Kuro', 'Oo', 'Kami', 'Shimo', 'Fuku', 'Wada', 'Toyo', 'Sumi'], ['yama', 'kawa', 'mori', 'shima', 'hara', 'ta', 'mura', 'saki', 'oka', 'zaki', 'bashi', 'dani', 'gawa', 'kita']));
+const P37 = {
+  ja: ja_pool, zh: [], ko: [], in: ['Sharma', 'Iyer', 'Nair', 'Menon', 'Reddy', 'Naidu', 'Patil', 'Kulkarni', 'Deshmukh', 'Chopra', 'Malhotra', 'Kapoor', 'Bhatia', 'Sethi', 'Khanna', 'Mehta', 'Shah', 'Desai', 'Joshi', 'Banerjee', 'Chatterjee', 'Mukherjee', 'Bose', 'Sen', 'Ghosh', 'Rao', 'Pillai', 'Verma', 'Mishra', 'Pandey', 'Saxena', 'Deccan', 'Malabar', 'Konkan', 'Coromandel', 'Vindhya', 'Satpura', 'Nilgiri', 'Aravali', 'Kaveri', 'Godavari', 'Krishna', 'Narmada', 'Tapti', 'Ganga', 'Yamuna', 'Sahyadri', 'Himalaya', 'Brahmaputra', 'Kathiawar', 'Marwar', 'Mewar', 'Awadh', 'Telangana', 'Kalinga', 'Mysore', 'Konark', 'Hampi', 'Surya', 'Chandra', 'Agni', 'Vayu', 'Prithvi', 'Aakash', 'Tara', 'Kesari', 'Sagar', 'Vikram', 'Arjun', 'Dhruv', 'Nandini', 'Lakshmi', 'Saraswati', 'Hindustan', 'Bharat', 'Utkal', 'Vanguard', 'Rajput', 'Peshwa', 'Maratha', 'Chola', 'Pallava', 'Maurya'], ar: ['Al Noor', 'Al Bahar', 'Al Salam', 'Al Watan', 'Al Khaleej', 'Al Safwa', 'Al Manar', 'Al Rawda', 'Al Sharq', 'Al Fajr', 'Al Hilal', 'Al Nakheel', 'Al Marsa', 'Al Qasr', 'Al Najma', 'Al Wahat', 'Al Ufuq', 'Al Majd', 'Al Nahda', 'Al Reef', 'Al Sahra', 'Al Qimma', 'Al Wadi', 'Al Bustan', 'Al Shams', 'Al Hayat', 'Al Yamama', 'Al Najd', 'Al Hijaz', 'Al Asir', 'Al Qassim', 'Al Madar', 'Al Jawhara', 'Al Dar', 'Al Rimal', 'Al Qamar', 'Al Sama', 'Al Wefaq', 'Al Imtiaz', 'Al Zahra', 'Al Maha', 'Al Amal', 'Al Burj', 'Al Falah', 'Al Hadaf', 'Al Nasr', 'Al Wasat'],
+  sv: REAL.sv.concat(['Andersson', 'Johansson', 'Karlsson', 'Nilsson', 'Eriksson', 'Larsson', 'Olsson', 'Persson', 'Svensson', 'Gustafsson', 'Pettersson', 'Jonsson', 'Jansson', 'Hansson', 'Bengtsson', 'Lindgren', 'Jakobsson', 'Magnusson', 'Olofsson', 'Lindström', 'Axelsson', 'Berglund', 'Lundgren', 'Fredriksson', 'Sandberg', 'Henriksson', 'Forsberg', 'Sundberg', 'Håkansson', 'Ekman', 'Nyström', 'Hellström', 'Blomqvist', 'Wikström', 'Isaksson', 'Engström', 'Claesson', 'Lundberg', 'Åberg', 'Ström', 'Björk', 'Skog', 'Sjö', 'Fors', 'Vik']), da: REAL.da.concat(['Andersen', 'Pedersen', 'Christensen', 'Larsen', 'Sørensen', 'Rasmussen', 'Jørgensen', 'Madsen', 'Kristensen', 'Olsen', 'Poulsen', 'Johansen', 'Møller', 'Mortensen', 'Knudsen', 'Jakobsen', 'Jacobsen', 'Mikkelsen', 'Frederiksen', 'Lauritzen', 'Hansen', 'Holm', 'Bruun', 'Winther', 'Lund', 'Brandt', 'Skov', 'Bjerg', 'Vang', 'Strand', 'Kjær', 'Aagaard', 'Dam', 'Bach', 'Thygesen']), no: REAL.no.concat(['Johansen', 'Olsen', 'Larsen', 'Andersen', 'Nilsen', 'Pedersen', 'Kristiansen', 'Jensen', 'Karlsen', 'Johnsen', 'Pettersen', 'Eriksen', 'Berg', 'Haugen', 'Hagen', 'Johannessen', 'Andreassen', 'Jacobsen', 'Dahl', 'Jørgensen', 'Halvorsen', 'Henriksen', 'Lund', 'Sørensen', 'Jakobsen', 'Moen', 'Gundersen', 'Iversen', 'Strand', 'Solberg', 'Svendsen', 'Eide', 'Knutsen', 'Martinsen', 'Paulsen', 'Bakken', 'Kristoffersen', 'Mathisen', 'Lie', 'Amundsen', 'Nguyen', 'Rasmussen', 'Ali', 'Lunde', 'Kristensen', 'Nygård', 'Berge']), fi: REAL.fi.concat(['Korhonen', 'Virtanen', 'Mäkinen', 'Nieminen', 'Mäkelä', 'Hämäläinen', 'Laine', 'Heikkinen', 'Koskinen', 'Järvinen', 'Lehtonen', 'Lehtinen', 'Saarinen', 'Salminen', 'Heinonen', 'Niemi', 'Heikkilä', 'Kinnunen', 'Salonen', 'Turunen', 'Salo', 'Laitinen', 'Tuominen', 'Rantanen', 'Karjalainen', 'Jokinen', 'Mattila', 'Savolainen', 'Lahtinen', 'Ahonen', 'Kangas', 'Peltonen', 'Hirvonen', 'Leppänen', 'Väisänen', 'Aaltonen', 'Koivisto']), pl: REAL.pl.concat(['Nowak', 'Kowalska', 'Wiśniewski', 'Wójcik', 'Kowalczyk', 'Kamiński', 'Lewandowski', 'Zieliński', 'Szymański', 'Woźniak', 'Dąbrowski', 'Kozłowski', 'Jankowski', 'Mazur', 'Kwiatkowski', 'Krawczyk', 'Piotrowski', 'Grabowski', 'Nowakowski', 'Pawłowski', 'Michalski', 'Nowicki', 'Adamczyk', 'Dudek', 'Zając', 'Wieczorek', 'Jabłoński', 'Król', 'Majewski', 'Olszewski', 'Jaworski', 'Wróbel', 'Malinowski', 'Pawlak', 'Witkowski', 'Walczak', 'Stępień', 'Górski', 'Rutkowski', 'Michalak', 'Sikora', 'Ostrowski', 'Baran', 'Duda', 'Szewczyk', 'Tomaszewski', 'Pietrzak', 'Marciniak', 'Wróblewski', 'Zalewski', 'Jakubowski', 'Jasiński', 'Zawadzki', 'Sadowski', 'Bąk', 'Chmielewski', 'Włodarczyk', 'Borkowski', 'Czarnecki', 'Sawicki', 'Sokołowski', 'Urbański', 'Kubiak', 'Maciejewski', 'Szczepański', 'Kucharski', 'Wilk', 'Kalinowski', 'Lis', 'Mazurek', 'Wysocki', 'Adamski', 'Kaźmierczak']), tr: REAL.tr.concat(['Yılmaz', 'Kaya', 'Demir', 'Şahin', 'Çelik', 'Yıldız', 'Yıldırım', 'Öztürk', 'Aydın', 'Özdemir', 'Arslan', 'Doğan', 'Kılıç', 'Aslan', 'Çetin', 'Kara', 'Koç', 'Kurt', 'Özkan', 'Şimşek', 'Polat', 'Korkmaz', 'Özcan', 'Çakır', 'Erdoğan', 'Yavuz', 'Can', 'Acar', 'Şen', 'Aksoy', 'Aktaş', 'Güneş', 'Karaca', 'Güler', 'Tekin', 'Eren', 'Bozkurt', 'Ateş', 'Duman', 'Kaplan', 'Taş', 'Uysal', 'Bayrak', 'Ergin', 'Çınar', 'Ay']), el: REAL.el.concat(['Papadopoulos', 'Vlachos', 'Angelopoulos', 'Nikolaidis', 'Georgiou', 'Petrou', 'Karagiannis', 'Papadakis', 'Christodoulou', 'Antoniou', 'Makris', 'Dimitriou', 'Konstantinou', 'Michailidis', 'Oikonomou', 'Ioannou', 'Vasileiou', 'Kostopoulos', 'Mavridis', 'Alexiou', 'Pappas', 'Theodorou', 'Stavrou', 'Anagnostou', 'Kalogeras', 'Zografos', 'Iliopoulos', 'Laskaris', 'Doukas', 'Palaiologos'])
+};
+P37.zh = cmp(['Hua', 'Zhong', 'Jin', 'Long', 'Tian', 'Hai', 'Dong', 'Nan', 'Bei', 'Xin', 'Hong', 'Yuan', 'Ming', 'Sheng', 'Tai', 'Jiang', 'Shan', 'Yun', 'Rui', 'Kang', 'Fu', 'An', 'Heng', 'Yi', 'Guo', 'Rong', 'Wan'], ['xin', 'sheng', 'tai', 'long', 'yuan', 'hai', 'tong', 'yang', 'kang', 'an', 'fu', 'hui', 'cheng', 'lian', 'shun', 'ye', 'bao', 'tai']);
+P37.ko = ['Han', 'Daeseong', 'Hanbit', 'Seorak', 'Jirisan', 'Namhae', 'Hallasan', 'Geumgang', 'Nakdong', 'Taebaek', 'Sejong', 'Cheongju', 'Daejeon', 'Gwangju', 'Jeonju', 'Haeun', 'Dongseo', 'Bukhan', 'Hangang', 'Seohae', 'Baekdu', 'Kim', 'Park', 'Choi', 'Jung', 'Kang', 'Yoon', 'Lim', 'Hwang', 'Shin', 'Seo', 'Moon', 'Baek', 'Hong', 'Song', 'Noh', 'Ahn', 'Cheongdam', 'Hwaseong', 'Mirae', 'Saebom', 'Daehan', 'Namsan', 'Hanrim', 'Eunha'].concat(cmp(['Dae', 'Han', 'Seo', 'Nam', 'Buk', 'Dong', 'Hae', 'San', 'Gang', 'Cheon', 'Mun', 'Yeo'], ['seong', 'bit', 'woo', 'yang', 'san', 'dong', 'il', 'young', 'min', 'bong', 'ho', 'gil']));
+P37.de = REAL.de.concat(cmp(['Berg', 'Wald', 'Stein', 'Eichen', 'Linden', 'Rhein', 'Nord', 'Süd', 'Alt', 'Neu', 'Hoch', 'Klar', 'Frei', 'Gold', 'Silber', 'Eisen', 'Wolf', 'Adler', 'Falken', 'Brand', 'Buchen', 'Tannen', 'Bern', 'Kron', 'Gruen', 'Weiss', 'Rot', 'Sonnen'], ['berg', 'wald', 'stein', 'tal', 'bach', 'feld', 'burg', 'hof', 'brück', 'au', 'dorf', 'heim', 'see', 'horn', 'kamp']));
+P37.fr = REAL.fr.concat(cmp(['Beau', 'Mont', 'Val', 'Clair', 'Bel', 'Fort', 'Haut', 'Bois', 'Roche', 'Source', 'Rive', 'Chêne', 'Pré', 'Vigne', 'Ar', 'Lac', 'Bon'], ['mont', 'val', 'champ', 'ville', 'fort', 'mare', 'lac', 'pré', 'court', 'bourg', 'lieu', 'fontaine']));
+P37.es = REAL.es.concat(cmp(['Monte', 'Villa', 'Valle', 'Sierra', 'Puerto', 'Campo', 'Río', 'Casa', 'Torre', 'Fuente', 'Peña', 'Alto', 'Costa', 'Vega'], ['verde', 'blanca', 'alta', 'nueva', 'real', 'mayor', 'dorada', 'clara', 'hermosa', 'grande', 'fría', 'roja']));
+P37.pt = REAL.pt.concat(cmp(['Serra', 'Vila', 'Monte', 'Porto', 'Ponte', 'Quinta', 'Casal', 'Praia', 'Vale', 'Pedra', 'Rio'], ['verde', 'nova', 'alta', 'grande', 'real', 'dourada', 'clara', 'formosa', 'branca', 'velha']));
+P37.nl = REAL.nl.concat(cmp(['Noord', 'Zuid', 'Oost', 'West', 'Groen', 'Hoog', 'Diep', 'Rijn', 'Maas', 'Duin', 'Klein', 'Wit', 'Zwart', 'Lang'], ['dam', 'veld', 'burg', 'berg', 'dijk', 'stad', 'kamp', 'hof', 'wijk', 'hoek', 'zee', 'vliet', 'water']));
+const ENR_SHORT = ENR.filter(x => x.length <= 5);
+const ENR_FULL = ENR.filter(x => !['Bar', 'Cal', 'Car', 'Dun', 'Lin', 'Mar', 'Stan', 'Tay', 'Wal', 'Wil', 'Ben', 'Dar', 'Har', 'Mont', 'Pem', 'Rad', 'Sher', 'Wick', 'Lang', 'Rich'].includes(x));
 M.genStem = function (r, lang, ex) {
+  if (M._nv35 && ex && NS35[ex.k]) { r.u(); return r.p(NS35[ex.k]); }
+  if (M._nv35 && lang === 'it') { const R = REAL.it.concat(IT_STEMS); r.u(); return r.p(R); }
+  if (M._nv37 && lang === 'en') { const u = r.u(); if (u < .4) return r.p(EN_SURN); if (u < .65) return r.p(ENR_FULL); return r.p(ENR_SHORT) + r.p(ENS); }
+  if (M._nv37 && P37[lang]) { r.u(); return r.p(P37[lang]); }
   { const R = REAL[lang]; if (R && r.u() < .6) { const w = r.p(R); return w; } }
   const S = SY[lang] || SY.en; const roll = r.u();
   if (lang === 'en') { const u = r.u(); if (u < .45) return r.p(ENR) + r.p(ENS); if (u < .7) return r.p(ENR); const syl = () => r.p(S.o) + r.p(['a', 'e', 'i', 'o', 'u']); let w = syl() + syl(); w = w.charAt(0).toUpperCase() + w.slice(1); return jn(w, r.p(['ton', 'ford', 'ex', 'ora', 'ix', 'ell', 'on', 'is', 'er', 'ium'])); }
@@ -577,6 +612,7 @@ const GRP = { it: ['Gruppo', 'Holding'], de: ['Gruppe', 'Holding'], fr: ['Groupe
 M.varyName = function (stem, word, lg, lang, sec, wi, base) {
   const u = hs(base + '#v'), g = GRP[lang] || ['Group', 'Holdings'], bank = sec === 1 && wi === 0;
   const first = stem.split(' ')[0];
+  if (M._nv37 && (lang === 'ar' || lang === 'ja' || lang === 'zh' || lang === 'ko' || lang === 'in')) return u < .6 ? base : stem + ' ' + g[0] + ' ' + lg;
   if (lang === 'en') { if (u < .28) return base; if (u < .42) return stem + ' ' + lg; if (u < .56) return stem + ' Group ' + lg; if (u < .66) return stem + ' Holdings ' + lg; if (u < .76) return stem + ' ' + word + ' Group ' + lg; if (u < .84) return stem + ' & Co. ' + lg; if (u < .92 && bank) return 'First ' + first + ' ' + word + ' ' + lg; return base; }
   if (u < .26) return base;
   if (u < .46) return bank || u < .34 ? word + ' ' + stem + ' ' + lg : g[0] + ' ' + stem + ' ' + lg;
@@ -586,11 +622,12 @@ M.varyName = function (stem, word, lg, lang, sec, wi, base) {
   if (u < .90) return stem + ' ' + word + ' ' + g[0] + (lang === 'it' || lang === 'es' || lang === 'pt' || lang === 'fr' ? '' : '') + ' ' + lg;
   return stem + ' ' + word + ' ' + lg;
 };
+const ITW = { Capital: 'Investimenti', Property: 'Immobili', Pharma: 'Farmaceutica', Biotech: 'Biotecnologie', Software: 'Informatica', Digitale: 'Telematica' };
 M.genCompany = function (r, ex, sec, used, usedTk, fb) {
   for (let t = 0; t < 60; t++) {
     let lang = ex.lang, lg = r.p(ex.lg);
     const mx = MIX[ex.k]; if (mx) { let u = r.u(), a = 0; for (const m of mx) { a += m[1]; if (u < a) { lang = m[0]; lg = m[2]; break; } } }
-    const wl = WD[lang] || WD.en; const stem = M.genStem(r, lang, ex); let word = r.p(wl[sec]); if (fb && sec === 1 && wl[1] && wl[1][0]) word = wl[1][0];
+    const wl = WD[lang] || WD.en; const stem = M.genStem(r, lang, ex); let word = r.p(wl[sec]); if (fb && sec === 1 && wl[1] && wl[1][0]) word = wl[1][0]; if (M._nv35 && lang === 'it' && ITW[word]) word = ITW[word];
     const pf = PFX[ex.k]; const u = r.u(); let name;
     if (lang === 'en' && pf && u < .22) name = r.p(pf) + ' ' + stem.split(' ').pop() + ' ' + word + ' ' + lg;
     else if (lang === 'en' && u < .4) name = stem + ' ' + lg;
@@ -761,6 +798,44 @@ for (const e of M.EXCH) e.vf = M.EXVF[e.k] || 1;
   Object.assign(M.HRS, { 'Israele': ['09:59', '17:25', 'IST'], 'Thailandia': ['10:00', '16:30', 'ICT'], 'Malesia': ['09:00', '17:00', 'MYT'], 'Indonesia': ['09:00', '15:50', 'WIB'], 'Filippine': ['09:30', '15:30', 'PHT'], 'Vietnam': ['09:00', '15:00', 'ICT'], 'Emirati Arabi Uniti': ['10:00', '15:00', 'GST'], 'Qatar': ['09:30', '13:15', 'AST'], 'Repubblica Ceca': ['09:00', '16:20', 'CET'], 'Ungheria': ['09:00', '17:00', 'CET'], 'Romania': ['10:00', '18:00', 'EET'], 'Serbia': ['09:00', '14:00', 'CET'], 'Croazia': ['09:00', '16:00', 'CET'], 'Slovenia': ['09:30', '16:00', 'CET'], 'Bulgaria': ['10:00', '16:55', 'EET'], 'Cile': ['09:30', '17:00', 'CLT'], 'Colombia': ['09:30', '16:00', 'COT'], 'Egitto': ['10:00', '14:30', 'EET'] });
   for (const e of M.EXCH_NEW2) e.cnt0 = 0, e.cnt1 = e.cnt;
   M.EXCH_ALL = M.EXCH_ALL.concat(M.EXCH_NEW2);
+
+  /* ---------- universo 6 (ext 34): altre borse, valute e paesi ---------- */
+  M.CUR_NEW3 = [
+    { k: 'ARS', n: 'Peso argentino', s: 'AR$', f0: .0009, u: 1000, vol: 20, rb: .45, dr: -9, po: 10, cbn: 'Banca centrale argentina' },
+    { k: 'PEN', n: 'Sol peruviano', s: 'S/ ', f0: .25, u: 1, vol: 5, rb: .15, dr: -.3, po: 1.5, cbn: 'Banca centrale di riserva del Perù' },
+    { k: 'PKR', n: 'Rupia pakistana', s: 'Rs ', f0: .0033, u: 100, vol: 8, rb: .3, dr: -6, po: 8, cbn: 'Banca statale del Pakistan' },
+    { k: 'NGN', n: 'Naira nigeriana', s: '₦', f0: .0006, u: 1000, vol: 16, rb: .4, dr: -9, po: 10, cbn: 'Banca centrale della Nigeria' },
+    { k: 'KES', n: 'Scellino keniota', s: 'KSh ', f0: .0071, u: 100, vol: 7, rb: .2, dr: -3, po: 5.5, cbn: 'Banca centrale del Kenya' },
+    { k: 'MAD', n: 'Dirham marocchino', s: 'MAD ', f0: .1, u: 1, vol: 3.5, rb: .12, dr: -.2, po: 1, cbn: 'Bank Al-Maghrib' },
+    { k: 'KWD', n: 'Dinaro kuwaitiano', s: 'KD ', f0: 3, u: 1, vol: 2, rb: .05, dr: 0, po: .5, cbn: 'Banca centrale del Kuwait' }
+  ];
+  M.CT_NEW3 = [
+    CTN('ARS', 'Argentina', 'Bonar', 'ARG', 14, 6, 3.5, [2, 5]), CTN('PEN', 'Perù', 'Bond peruviani', 'PER', 2.5, .9, 1.1, [2, 5, 10]), CTN('PKR', 'Pakistan', 'Bond pakistani', 'PAK', 8, 2.5, 2.2, [2, 5]),
+    CTN('NGN', 'Nigeria', 'Bond nigeriani', 'NGA', 9, 3, 2.2, [2, 5]), CTN('KES', 'Kenya', 'Bond kenioti', 'KEN', 7, 2.5, 2, [2, 5]), CTN('MAD', 'Marocco', 'Bond marocchini', 'MAR', 1.5, .6, .9, [2, 5, 10]),
+    CTN('KWD', 'Kuwait', 'Bond kuwaitiani', 'KWT', .8, .3, .6, [2, 5]), CTN('EUR', 'Estonia', 'Bond estoni', 'EST', .3, .8, .9, [2, 5]), CTN('EUR', 'Lettonia', 'Bond lettoni', 'LVA', .4, .9, .9, [2, 5]),
+    CTN('EUR', 'Lituania', 'Bond lituani', 'LTU', .35, .8, .9, [2, 5]), CTN('EUR', 'Lussemburgo', 'Bond lussemburghesi', 'LUX', 0, .3, .5, [2, 5, 10])
+  ];
+  const BC3 = k => M.NCT_B + M.CT_NEW.length + M.CT_NEW3.findIndex(c => c.n === k);
+  const N3 = (k, n, city, ct, reg, lang, lg, cnt, real, cm, tks, sw) => Object.assign(X(k, n, city, ct, reg, lang, lg, cnt, real, cm, tks, BC3(ct), sw, []), { v1: 6, parent: null });
+  M.EXCH_NEW3 = [
+    N3('byma', 'Borsa di Buenos Aires (BYMA)', 'Buenos Aires', 'Argentina', 4, 'es', ['S.A.'], 28, 85, -.5, 'a', { ene: 2.4, fin: 2.2, mat: 1.6 }),
+    N3('bvl', 'Borsa di Lima (BVL)', 'Lima', 'Perù', 4, 'es', ['S.A.A.'], 22, 200, -.4, 'a', { mat: 2.6, fin: 2, uti: 1.5 }),
+    N3('psx', 'Borsa del Pakistan (PSX)', 'Karachi', 'Pakistan', 4, 'en', ['Ltd.'], 55, 530, -.5, 'a', { fin: 2.4, ene: 2, mat: 1.7 }),
+    N3('ngx', 'Borsa della Nigeria (NGX)', 'Lagos', 'Nigeria', 4, 'en', ['Plc'], 35, 150, -.6, 'a', { fin: 2.6, ene: 2, dif: 1.6 }),
+    N3('nse', 'Borsa di Nairobi (NSE)', 'Nairobi', 'Kenya', 4, 'en', ['PLC', 'Ltd'], 18, 60, -.5, 'a', { fin: 2.4, tel: 2, dif: 1.6 }),
+    N3('csm', 'Borsa di Casablanca', 'Casablanca', 'Marocco', 4, 'fr', ['S.A.'], 24, 75, -.4, 'a', { fin: 2.4, tel: 1.7, imm: 1.6 }),
+    N3('kwt', 'Boursa Kuwait', 'Kuwait City', 'Kuwait', 4, 'ar', ['K.S.C.P.', 'K.S.C.'], 40, 140, -.3, 'a', { fin: 2.8, imm: 1.8, ind: 1.5 }),
+    N3('tll', 'Nasdaq Tallinn', 'Tallinn', 'Estonia', 1, 'en', ['AS'], 10, 25, -.4, 'a', { ene: 1.6, fin: 2, dif: 1.5 }),
+    N3('rig', 'Nasdaq Riga', 'Riga', 'Lettonia', 1, 'en', ['AS'], 10, 25, -.4, 'a', { fin: 2, ene: 1.6, uti: 1.5 }),
+    N3('vln', 'Nasdaq Vilnius', 'Vilnius', 'Lituania', 1, 'en', ['AB'], 12, 30, -.4, 'a', { ene: 1.8, fin: 1.8, dif: 1.5 }),
+    N3('lux', 'Borsa del Lussemburgo', 'Lussemburgo', 'Lussemburgo', 1, 'fr', ['S.A.'], 14, 25, -.3, 'a', { fin: 2.6, ind: 2, mat: 1.6 })
+  ];
+  Object.assign(M.EXV, { byma: [.12, 9, 3, 19, 5.5, 4], bvl: [.1, 11, 4, 19, 5.1, 2], psx: [.12, 7, 7, 19, 5.5, 4], ngx: [.1, 8, 5, 19, 5.5, 5], nse: [.04, 8, 6, 19, 5.1, 3], csm: [.1, 15, 3.5, 19, 4.5, 1.5], kwt: [.25, 14, 3.5, 19, 4.5, 1], tll: [.015, 14, 5, 19, 4.5, 1.5], rig: [.012, 13, 5, 19, 4.5, 1.5], vln: [.02, 13, 4.5, 19, 4.5, 1.5], lux: [.05, 13, 4, 21, 3.5, 0] });
+  Object.assign(EXC, { byma: 'ARS', bvl: 'PEN', psx: 'PKR', ngx: 'NGN', nse: 'KES', csm: 'MAD', kwt: 'KWD', tll: 'EUR', rig: 'EUR', vln: 'EUR', lux: 'EUR' });
+  Object.assign(M.FLAGC, { 'Argentina': 'ar', 'Perù': 'pe', 'Pakistan': 'pk', 'Nigeria': 'ng', 'Kenya': 'ke', 'Marocco': 'ma', 'Kuwait': 'kw', 'Estonia': 'ee', 'Lettonia': 'lv', 'Lituania': 'lt', 'Lussemburgo': 'lu' });
+  Object.assign(M.HRS, { 'Argentina': ['11:00', '17:00', 'ART'], 'Perù': ['09:00', '16:00', 'PET'], 'Pakistan': ['09:32', '15:30', 'PKT'], 'Nigeria': ['10:00', '14:30', 'WAT'], 'Kenya': ['09:00', '15:00', 'EAT'], 'Marocco': ['09:30', '15:30', 'WET'], 'Kuwait': ['09:00', '12:40', 'AST'], 'Estonia': ['10:00', '16:00', 'EET'], 'Lettonia': ['10:00', '16:00', 'EET'], 'Lituania': ['10:00', '16:00', 'EET'], 'Lussemburgo': ['09:00', '17:30', 'CET'] });
+  for (const e of M.EXCH_NEW3) e.cnt0 = 0, e.cnt1 = e.cnt;
+  { const C7 = { byma: 50, bvl: 40, ngx: 55, nse: 40, csm: 45, kwt: 60, tll: 28, rig: 28, vln: 28, lux: 28 }; for (const e of M.EXCH_NEW3) e.cnt7 = C7[e.k] || e.cnt; }
   M.IDX_BASE = M.IDX.slice(); M.IDX_N0 = M.IDX.length;
   { const I = (k, n, ex, top, base, cty, reg, wt) => ({ k, n, ex, top, base, wt: wt || 'cap', etf: 0, from: 0, cty, reg });
     M.IDX_NEW = [
@@ -774,6 +849,21 @@ for (const e of M.EXCH) e.vf = M.EXVF[e.k] || 1;
       I('asean', 'ASEAN 100', ['set', 'bsm', 'idx', 'pse', 'hose', 'sg'], 100, 1000, 'Sud-Est asiatico', 4), I('gcc', 'Golfo GCC 60', ['qse', 'dfm', 'adx', 'sa'], 60, 1000, 'Golfo', 4),
       I('balk', 'Balcani 50', ['zag', 'lju', 'beg', 'sof', 'buc'], 50, 1000, 'Balcani', 1), I('ceeu', 'Europa Centro-Orientale 60', ['wa', 'prg', 'bud', 'buc'], 60, 1000, 'Europa centro-orientale', 4),
       I('latam', 'America Latina 80', ['br_', 'mx', 'scl', 'bvc'], 80, 1000, 'America Latina', 4), I('mea', 'Medio Oriente e Africa 100', ['tlv', 'sa', 'za', 'cai', 'qse', 'dfm', 'adx'], 100, 1000, 'Medio Oriente e Africa', 4)
+    ]; }
+  { const I3 = (k, n, ex, top, from, cty, reg, base) => ({ k, n, ex, top, from: from || 0, base: base || 1000, wt: 'cap', etf: 0, cty, reg });
+    const AFR = ['ngx', 'nse', 'csm', 'za', 'cai'], FRO = ['byma', 'psx', 'ngx', 'nse', 'kwt', 'csm', 'bvl', 'hose'], BALT = ['tll', 'rig', 'vln'], NORD = ['st', 'cp', 'he', 'os'];
+    M.IDX_NEW3 = [
+      I3('merval', 'MERVAL', ['byma'], 15, 0, 'Argentina', 4, 1500), I3('bvlgen', 'S&P/BVL Perù Generale', ['bvl'], 15, 0, 'Perù', 4, 22000), I3('kse100', 'KSE-100', ['psx'], 30, 0, 'Pakistan', 4, 60000),
+      I3('ngxasi', 'NGX All-Share', ['ngx'], 25, 0, 'Nigeria', 4, 55000), I3('nse20', 'NSE 20', ['nse'], 12, 0, 'Kenya', 4, 1900), I3('masi', 'MASI', ['csm'], 20, 0, 'Marocco', 4, 11000),
+      I3('kwmain', 'Kuwait Main 50', ['kwt'], 30, 0, 'Kuwait', 4, 6500), I3('baltic', 'OMX Baltic Benchmark', BALT, 20, 0, 'Paesi baltici', 1, 800), I3('lux', 'LuxX', ['lux'], 8, 0, 'Lussemburgo', 1, 1700),
+      I3('afr50', 'Africa 50', AFR, 50, 0, 'Africa', 4, 1000), I3('front', 'Mercati di frontiera 60', FRO, 60, 0, 'Mercati di frontiera', 4, 1000),
+      I3('nordic', 'Paesi nordici 40', NORD, 40, 0, 'Paesi nordici', 1, 1000), I3('benelux', 'Benelux 60', ['am', 'br', 'lux'], 60, 0, 'Benelux', 1, 1000), I3('iberia', 'Penisola iberica 50', ['mc', 'li'], 50, 0, 'Penisola iberica', 1, 1000),
+      I3('dach', 'Germania, Svizzera, Austria 80', ['xe', 'sw', 'vi'], 80, 0, 'DACH', 1, 1000), I3('mediter', 'Europa mediterranea 70', ['mi', 'mc', 'li', 'at'], 70, 0, 'Europa mediterranea', 1, 1000),
+      I3('angl', 'Mondo anglosassone 150', ['ny', 'nq', 'ln', 'to', 'au'], 150, 0, 'Mondo anglosassone', 2, 1000), I3('brics', 'BRICS 100', ['br_', 'za', 'in', 'sh', 'sz'], 100, 0, 'BRICS', 4, 1000),
+      I3('asiaem', 'Asia emergente 150', ['sh', 'sz', 'in', 'kr', 'tw', 'set', 'bsm', 'idx', 'pse', 'hose'], 150, 0, 'Asia emergente', 4, 1000), I3('setx', 'SET 100', ['set'], 100, 0, 'Thailandia', 4, 1500),
+      I3('jci', 'Jakarta Composite', ['idx'], 130, 0, 'Indonesia', 4, 7000), I3('vnall', 'VN-Index', ['hose'], 90, 0, 'Vietnam', 4, 1200), I3('ta125', 'TA-125', ['tlv'], 90, 0, 'Israele', 4, 2000),
+      I3('mibmid', 'FTSE Italia Star', ['mi'], 45, 30, 'Italia', 0, 40000), I3('hstech', 'Hang Seng Tech', ['hk'], 30, 5, 'Hong Kong', 3, 5000), I3('hscei', 'Hang Seng China Enterprises', ['hk'], 50, 0, 'Hong Kong', 3, 7000),
+      I3('mexs', 'Messico Mid e Small', ['mx'], 50, 20, 'Messico', 4, 1000), I3('zaall', 'Sudafrica Mid Cap', ['za'], 50, 40, 'Sudafrica', 4, 1000), I3('dm800x', 'Mercati sviluppati ex USA 300', ['ln', 'xe', 'pa', 'mi', 'mc', 'am', 'sw', 'st', 'tk', 'to', 'au', 'hk', 'sg'], 300, 0, 'Mercati sviluppati ex USA', 1, 1000)
     ]; }
   { const J = (k, n, ex, top, from, cty, reg, base) => ({ k, n, ex, top, from: from || 0, base: base || 1000, wt: 'cap', etf: 0, cty, reg });
     const ALL = M.EXCH_ALL.map(e => e.k), EM = M.EXCH_ALL.filter(e => e.reg === 4).map(e => e.k), DEV = M.EXCH_ALL.filter(e => e.reg <= 2 || ['Giappone', 'Australia', 'Singapore', 'Hong Kong'].includes(e.ct)).map(e => e.k), EA = ['mi', 'xe', 'pa', 'mc', 'am', 'he', 'br', 'li', 'vi', 'at'], EU = ['mi', 'xe', 'pa', 'mc', 'am', 'sw', 'ln', 'st', 'cp', 'he', 'os', 'br', 'li', 'vi', 'at'], US = ['ny', 'nq'];
@@ -809,22 +899,28 @@ for (const e of M.EXCH) e.vf = M.EXVF[e.k] || 1;
       'Bulgaria': [F_(1, 1), F_(3, 3), E_(-2, 1), F_(5, 1), F_(5, 6), F_(5, 24), F_(9, 6), F_(9, 22), F_(12, 24), F_(12, 25), F_(12, 26)],
       'Cile': [F_(1, 1), E_(-2, -1), F_(5, 1), F_(5, 21), F_(6, 20), F_(6, 29), F_(7, 16), F_(8, 15), F_(9, 18), F_(9, 19), F_(10, 12), F_(10, 31), F_(11, 1), F_(12, 8), F_(12, 25)],
       'Colombia': [F_(1, 1), F_(1, 6), E_(-3, -2), F_(5, 1), F_(7, 20), F_(8, 7), F_(8, 15), F_(10, 12), F_(11, 1), F_(11, 11), F_(12, 8), F_(12, 25)],
-      'Egitto': [F_(1, 7), F_(1, 25), F_(4, 25), F_(5, 1), F_(6, 30), F_(7, 23), F_(10, 6)]
+      'Egitto': [F_(1, 7), F_(1, 25), F_(4, 25), F_(5, 1), F_(6, 30), F_(7, 23), F_(10, 6)],
+      'Argentina': [F_(1, 1), F_(3, 24), F_(4, 2), F_(5, 1), F_(5, 25), F_(7, 9), F_(12, 8), F_(12, 25)], 'Perù': [F_(1, 1), F_(5, 1), F_(6, 29), F_(7, 28), F_(7, 29), F_(8, 30), F_(10, 8), F_(12, 8), F_(12, 25)],
+      'Pakistan': [F_(2, 5), F_(3, 23), F_(5, 1), F_(8, 14), F_(11, 9), F_(12, 25)], 'Nigeria': [F_(1, 1), F_(5, 1), F_(6, 12), F_(10, 1), F_(12, 25), F_(12, 26)], 'Kenya': [F_(1, 1), F_(5, 1), F_(6, 1), F_(10, 20), F_(12, 12), F_(12, 25)],
+      'Marocco': [F_(1, 1), F_(1, 11), F_(5, 1), F_(7, 30), F_(8, 14), F_(8, 20), F_(11, 6), F_(11, 18)], 'Kuwait': [F_(1, 1), F_(2, 25), F_(2, 26)],
+      'Estonia': [F_(1, 1), F_(2, 24), F_(5, 1), F_(6, 23), F_(6, 24), F_(8, 20), F_(12, 24), F_(12, 25), F_(12, 26)], 'Lettonia': [F_(1, 1), F_(5, 1), F_(6, 23), F_(6, 24), F_(11, 18), F_(12, 24), F_(12, 25), F_(12, 26)],
+      'Lituania': [F_(1, 1), F_(2, 16), F_(3, 11), F_(5, 1), F_(6, 24), F_(7, 6), F_(8, 15), F_(11, 1), F_(12, 24), F_(12, 25), F_(12, 26)], 'Lussemburgo': [F_(1, 1), F_(5, 1), F_(5, 9), F_(6, 23), F_(8, 15), F_(11, 1), F_(12, 25), F_(12, 26)]
     }; M.HOL_OLD = {}; for (const k in M.HOL_NEW) M.HOL_OLD[k] = M.HOL[k]; }
+  M.EXCH_ALL = M.EXCH_ALL.concat(M.EXCH_NEW3); /* dopo le liste degli indici globali: questi non includono le borse nuove */
   M.uni = 0;
   M.setUniverse = function (v) {
-    v = v >= 5 ? 5 : v >= 4 ? 4 : v >= 3 ? 3 : v >= 2 ? 2 : v >= 1 ? 1 : 0; const key = v + (M.resOn ? .5 : 0) + ':' + (M.szF || 1); if (M.uniKey === key) return; M.uniKey = key; M.uni = v;
-    M.CUR.length = 0; for (const c of M.CUR_BASE) M.CUR.push(c); if (v >= 2) for (const c of M.CUR_NEW) M.CUR.push(c);
+    v = v >= 7 ? 7 : v >= 6 ? 6 : v >= 5 ? 5 : v >= 4 ? 4 : v >= 3 ? 3 : v >= 2 ? 2 : v >= 1 ? 1 : 0; const key = v + (M.resOn ? .5 : 0) + ':' + (M.szF || 1); if (M.uniKey === key) return; M.uniKey = key; M.uni = v;
+    M.CUR.length = 0; for (const c of M.CUR_BASE) M.CUR.push(c); if (v >= 2) for (const c of M.CUR_NEW) M.CUR.push(c); if (v >= 6) for (const c of M.CUR_NEW3) M.CUR.push(c);
     M.CUR.forEach((c, i) => { c.i = i; M.CUR_BY[c.k] = i; }); M.NC = M.CUR.length; M.EURI = M.NC;
-    M.CT.length = 0; for (const c of M.CT_BASE) M.CT.push(c); if (v >= 2) for (const c of M.CT_NEW) M.CT.push(c);
+    M.CT.length = 0; for (const c of M.CT_BASE) M.CT.push(c); if (v >= 2) for (const c of M.CT_NEW) M.CT.push(c); if (v >= 6) for (const c of M.CT_NEW3) M.CT.push(c);
     M.CT.forEach(c => { c.cu = c.cur === 'EUR' ? M.EURI : M.CUR_BY[c.cur]; });
     M.EXCH.length = 0; for (const e of M.EXCH_ALL) if (!e.v1 || e.v1 <= v) M.EXCH.push(e);
-    for (const e of M.EXCH) { e.cnt = v ? e.cnt1 : e.cnt0; if ((M.szF || 1) < 1 && e.cnt > 0) e.cnt = Math.max(14, Math.round(e.cnt * M.szF)); e.cur = EXC[e.k]; e.cu = e.cur === 'EUR' ? M.EURI : M.CUR_BY[e.cur]; if (XLANG[e.k]) e.lang = XLANG[e.k]; e.vf = M.EXVF[e.k] || (e.parent && M.EXVF[e.parent]) || (e.v1 === 2 ? .8 : 1); e.res = M.resOn && e.cnt > 0 ? Math.max(1, Math.round(e.cnt * .035)) : 0; e.cnt += e.res; }
+    for (const e of M.EXCH) { e.cnt = v ? (v >= 7 && e.cnt7 ? e.cnt7 : e.cnt1) : e.cnt0; if ((M.szF || 1) < 1 && e.cnt > 0) e.cnt = Math.max(14, Math.round(e.cnt * M.szF)); e.cur = EXC[e.k]; e.cu = e.cur === 'EUR' ? M.EURI : M.CUR_BY[e.cur]; if (XLANG[e.k]) e.lang = XLANG[e.k]; e.vf = M.EXVF[e.k] || (e.parent && M.EXVF[e.parent]) || (e.v1 === 2 ? .8 : 1); e.res = M.resOn && e.cnt > 0 ? Math.max(1, Math.round(e.cnt * .035)) : 0; e.cnt += e.res; }
     let s = 0; M.EXCH.forEach((e, i) => { e.i = i; e.s0 = s; s += e.cnt; e.s1 = s; }); M.NS = s; M.EX_BY = {}; M.EXCH_ALL.forEach(e => { M.EX_BY[e.k] = e; });
     for (const k of Object.keys(M.RANGE)) delete M.RANGE[k];
-    let a = 0; for (const [k, n] of [['S', M.NS], ['C', 100], ['X', 100], ['B', 900], ['I', v >= 5 ? 140 : 100], ['Y', v >= 2 ? 40 : 30], ['E', 200], ['F', 100], ['U', 100], ['P', 100], ['Z', 140], ['Z2', 70], ['G', v >= 2 ? 1400 : 600], ['Z3', 120], ['Z4', 100], ['Z5', 1000], ['Z6', 1800]].concat(v >= 3 ? [['Z7', 150]] : []).concat(v >= 4 ? [['Z8', 80]] : [])) { M.RANGE[k] = [a, a + n]; a += n; } M.NG = a;
+    let a = 0; for (const [k, n] of [['S', M.NS], ['C', 100], ['X', 100], ['B', 900], ['I', v >= 6 ? 180 : v >= 5 ? 140 : 100], ['Y', v >= 6 ? 50 : v >= 2 ? 40 : 30], ['E', 200], ['F', 100], ['U', 100], ['P', 100], ['Z', 140], ['Z2', 70], ['G', v >= 2 ? 1400 : 600], ['Z3', 120], ['Z4', 100], ['Z5', 1000], ['Z6', 1800]].concat(v >= 3 ? [['Z7', 150]] : []).concat(v >= 4 ? [['Z8', v >= 6 ? 110 : 80]] : [])) { M.RANGE[k] = [a, a + n]; a += n; } M.NG = a;
     for (const k in M.HOL_NEW) { if (v >= 3) M.HOL[k] = M.HOL_NEW[k]; else if (M.HOL_OLD[k] === undefined) delete M.HOL[k]; else M.HOL[k] = M.HOL_OLD[k]; }
-    M.IDX.length = 0; for (const x of M.IDX_BASE) M.IDX.push(x); if (v >= 3) for (const x of M.IDX_NEW) M.IDX.push(x); if (v >= 4) for (const x of M.IDX_NEW2) M.IDX.push(x);
+    M.IDX.length = 0; for (const x of M.IDX_BASE) M.IDX.push(x); if (v >= 3) for (const x of M.IDX_NEW) M.IDX.push(x); if (v >= 4) for (const x of M.IDX_NEW2) M.IDX.push(x); if (v >= 6) for (const x of M.IDX_NEW3) M.IDX.push(x);
     M.IDX.forEach((x, i) => { x.i = i; x.exi = x.ex.map(k => M.EX_BY[k].i); x.cu = M.EXCH[x.exi[0]].cu; x.cur = M.EXCH[x.exi[0]].cur; });
     let tot = 0; for (const e of M.EXCH) tot += M.EXV[e.k][0];
     for (const e of M.EXCH) { const q = M.EXV[e.k]; e.capT = q[0] / tot * M.WORLD_CAP; e.pem = q[1] / q[3]; e.pym = (q[2] / q[4]) * e.pem; e.gx = (-(M.CUR[e.cu === M.EURI ? 0 : e.cu] ? (e.cu === M.EURI ? 0 : M.CUR[e.cu].dr) : 0) * .85 + q[5] - 2.6) / 100; }
@@ -839,8 +935,8 @@ M.World = function (seed, level, scenId, ext, sz) {
   M.szF = sz > 0 && sz < 1 ? sz : 1; this.sz = M.szF;
   M.setCT(ext !== undefined && ext >= 16, ext !== undefined && ext >= 17);
   M.resOn = ext !== undefined && ext >= 19;
-  M.setUniverse(ext >= 22 ? 5 : ext >= 14 ? 4 : ext >= 13 ? 3 : ext >= 12 ? 2 : ext >= 11 ? 1 : 0);
-  this.ext = ext === undefined ? 2 : ext; this.nct = this.ext >= 7 ? M.CT.length : M.NCT0; this.bcap = this.ext >= 12 ? 2300 : this.ext >= 7 ? 1480 : 880; this.seed = seed >>> 0; this.level = level || 1; this.sc = M.getScen(scenId);
+  M.setUniverse(ext >= 36 ? 7 : ext >= 34 ? 6 : ext >= 22 ? 5 : ext >= 14 ? 4 : ext >= 13 ? 3 : ext >= 12 ? 2 : ext >= 11 ? 1 : 0);
+  this.ext = ext === undefined ? 2 : ext; M._nv35 = this.ext >= 35; M._nv37 = this.ext >= 37; this.nct = this.ext >= 7 ? M.CT.length : M.NCT0; this.bcap = this.ext >= 12 ? 2300 : this.ext >= 7 ? 1480 : 880; this.seed = seed >>> 0; this.level = level || 1; this.sc = M.getScen(scenId);
   const NG = M.NG, L = M.L;
   this.rng = new M.Rng(this.seed ^ 0x9E3779B9);
   this.PX = new Float64Array(NG); this.TR = new Float64Array(NG); this.TI = new Float64Array(NG).fill(100);
@@ -1448,7 +1544,7 @@ W.initFunds = function () {
     this.rng = sv; }
   // ext 14: ETF sugli indici larghi (mid/small cap, composite, regionali, mondo)
   if (this.ext >= 14) { const sv = this.rng; this.rng = new M.Rng(this.seed ^ 0x51C3A9D7); let z = M.RANGE.Z8[0]; const have = new Set(this.funds.map(f => f.tk));
-    M.IDX_NEW2.forEach((x, k) => { const tk = 'Y' + x.k.toUpperCase().slice(0, 6); if (z < M.RANGE.Z8[1] && !have.has(tk)) { have.add(tk); this.mkFund(z++, { kind: 'e', name: 'ETF ' + x.n, tk, ter: +(.12 + .05 * (k % 4) + (x.reg === 4 ? .2 : x.reg === 3 ? .1 : 0) + (x.from ? .08 : 0)).toFixed(2), rule: { u: 'ex', ex: x.exi, n: x.top, from: x.from || 0, by: 'cap', wt: x.wt }, desc: 'Replica l\'indice ' + x.n + ' (' + x.cty + ')', noise: 0, rbOff: (k * 19 + 7) % 63 }); } });
+    (this.ext >= 34 ? M.IDX_NEW2.concat(M.IDX_NEW3) : M.IDX_NEW2).forEach((x, k) => { const tk = 'Y' + x.k.toUpperCase().slice(0, 6); if (z < M.RANGE.Z8[1] && !have.has(tk)) { have.add(tk); this.mkFund(z++, { kind: 'e', name: 'ETF ' + x.n, tk, ter: +(.12 + .05 * (k % 4) + (x.reg === 4 ? .2 : x.reg === 3 ? .1 : 0) + (x.from ? .08 : 0)).toFixed(2), rule: { u: 'ex', ex: x.exi, n: x.top, from: x.from || 0, by: 'cap', wt: x.wt }, desc: 'Replica l\'indice ' + x.n + ' (' + x.cty + ')', noise: 0, rbOff: (k * 19 + 7) % 63 }); } });
     this.rng = sv; }
   this.fundEv = []; if (this.ext >= 10 && this.initMkt10) this.initMkt10();
 };
@@ -1733,11 +1829,11 @@ W.step = function () {
   if (!this.lockMacro(d)) { const u = r.u(); let acc = 0; const row = M.RT[this.reg]; for (let j = 0; j < 4; j++) { acc += row[j]; if (u < acc) { this.reg = j; this.regSince = d;  break; } } }
   const RGc = M.RG[this.reg];
   // mercato
-  const sigma = Math.sqrt(this.h) * (this.ext >= 6 ? .92 : 1); const z = r.ftc();
-  if (!this.sc) { const dev = Math.log(PX[this.E_WORLD] / 100) - (this.ext >= 7 ? .00025 : .00016) * d; mktAdd -= M.clamp(.0005 * dev, -.0020, .0020); }
-  if (this.ext >= 20 && !this.sc && d > 252) { const tr = Math.log(PX[this.E_WORLD] / this.H[this.E_WORLD * L + ((d - 252) % L)]); if (tr > .2) mktAdd -= Math.min(.0030, .0035 * (tr - .2)); }
+  const sigma = Math.sqrt(this.h) * (this.ext >= 6 ? .92 : 1) * (this.ext >= 39 ? .96 : this.ext >= 38 ? .97 : 1); let z = r.ftc(); if (this.ext >= 38) { const e39 = this.ext >= 39; z = z > 1.5 ? 1.5 + (z - 1.5) * (e39 ? .72 : .8) : z < -1.5 ? -1.5 + (z + 1.5) * (e39 ? 1.28 : 1.15) : z; }
+  if (!this.sc) { const dev = Math.log(PX[this.E_WORLD] / 100) - (this.ext >= 7 ? .00025 : .00016) * d; mktAdd -= this.ext >= 38 && dev > 0 ? (this.ext >= 39 ? M.clamp(.0016 * dev, 0, .0045) : M.clamp(.0010 * dev, 0, .0030)) : M.clamp(.0005 * dev, -.0020, .0020); }
+  if (this.ext >= 20 && !this.sc && d > 252) { const tr = Math.log(PX[this.E_WORLD] / this.H[this.E_WORLD * L + ((d - 252) % L)]); if (this.ext >= 39) { if (tr > .16) mktAdd -= Math.min(.0040, .0050 * (tr - .16)); } else if (tr > .2) mktAdd -= Math.min(.0030, .0035 * (tr - .2)); }
   this.msh = sigma * z / 100; let rmPct = RGc.mu + sigma * z; let rm = rmPct / 100 + mktAdd; rm = M.clamp(rm, -.14, .12);
-  const innov = rmPct - RGc.mu; this.h = (1 - .10 - .86) * RGc.sg * RGc.sg + .10 * innov * innov + .86 * this.h; if (this.h < .15) this.h = .15; else if (this.h > 9) this.h = 9;
+  const innov = rmPct - RGc.mu; this.h = (1 - .10 - .86) * RGc.sg * RGc.sg + (this.ext >= 38 ? (innov < 0 ? (this.ext >= 39 ? .17 : .15) : (this.ext >= 39 ? .04 : .05)) : .10) * innov * innov + .86 * this.h; if (this.h < .15) this.h = .15; else if (this.h > 9) this.h = 9;
   const vs = M.clamp(sigma / .85, .6, 3);
   this.rm = rm; this.vs = vs;
   // tassi
@@ -1778,7 +1874,8 @@ W.step = function () {
     if (!this.alive[i]) { TR[i] = 0; DIV[i] = 0; continue; }
     const p0 = PX[i];
     let base = this.beta[i] * rm + this.gam[i] * rs[this.sec[i]] + rr[this.reg_[i]] + this.ivol[i] * vs * r.ftc() + (this.xv[i] - 1) * (this.beta[i] * this.msh + rr[this.reg_[i]]);
-    const fair = this.eps[i] * this.peT[i] * vf; const lg = Math.log(p0 / fair); let a = -.00012 * lg - (lg > .5 ? .0002 * (lg - .5) : lg < -.5 ? .0002 * (lg + .5) : 0); a = a > .0006 ? .0006 : a < -.0006 ? -.0006 : a; base += a + (this.pay[i] / (this.peT[i] * vf) + M.SECT[this.sec[i]].g + this.gt[i] + this.gx[i]) / 252; if ((i + d) % 5 === 0) { const S0 = M.SECT[this.sec[i]].pe * this.pem[i]; this.peT[i] = M.clamp(this.peT[i] + .004 * (p0 / (this.eps[i] * vf) - this.peT[i]) + .004 * (this.peB[i] - this.peT[i]), .5 * S0, 2.6 * S0); }
+    const fair = this.eps[i] * this.peT[i] * vf; const lg = Math.log(p0 / fair); let a = (this.ext >= 39 ? -.00018 : -.00012) * lg - (lg > .5 ? .0002 * (lg - .5) : lg < -.5 ? .0002 * (lg + .5) : 0); a = a > .0006 ? .0006 : a < -.0006 ? -.0006 : a; base += a + (this.pay[i] / (this.peT[i] * vf) + M.SECT[this.sec[i]].g + this.gt[i] + this.gx[i]) / 252; if ((i + d) % 5 === 0) { const S0 = M.SECT[this.sec[i]].pe * this.pem[i]; this.peT[i] = M.clamp(this.peT[i] + .004 * (p0 / (this.eps[i] * vf) - this.peT[i]) + .004 * (this.peB[i] - this.peT[i]), .5 * S0, 2.6 * S0); }
+    if (this.ext >= 33) { const iv = this.ivol[i] * vs; base += (M.K33 === undefined ? 1.6 : M.K33) * iv * iv; } /* compensa il costo della volatilità propria: senza, il titolo mediano perdeva ~7 punti l'anno contro l'indice */
     base += this.crowd[i] - .2 * this.tail[i]; this.crowd[i] = 0; this.tail[i] *= .8;
     base = M.clamp(base, -.25, .35);
     let jmp = JUMP[i];
@@ -2395,7 +2492,7 @@ M.SCEN = [
     s: [
       ['2023-01-02', 'push', 'mkt', 0, -.00015, 650],
       ['2023-03-10', 'news', 'Crisi bancaria: fallisce la Silicon Valley Bank, Credit Suisse salvata in extremis', 'dn'], ['2023-03-10', 'shock', -.03, 0], ['2023-03-10', 'push', 'sec', 1, -.0030, 25],
-      ['2023-05-25', 'news', 'Nvidia e il boom dell\'intelligenza artificiale: la tecnologia vola', 'up'], ['2023-05-25', 'push', 'sec', 0, .0020, 200], ['2023-05-25', 'push', 'mkt', 0, .0005, 150], ['2023-07-26', 'polTo', 4.75],
+      ['2023-05-25', 'news', 'Il boom dell\'intelligenza artificiale: la tecnologia vola', 'up'], ['2023-05-25', 'push', 'sec', 0, .0020, 200], ['2023-05-25', 'push', 'mkt', 0, .0005, 150], ['2023-07-26', 'polTo', 4.75],
       ['2023-10-19', 'news', 'I rendimenti dei titoli di Stato Usa a 10 anni superano il 5%: ottobre difficile per azioni e obbligazioni', 'dn'], ['2023-10-19', 'shock', -.02, 0], ['2023-10-19', 'push', 'sec', 9, -.0020, 30], ['2023-10-19', 'push', 'sec', 8, -.0010, 30],
       ['2023-11-14', 'news', 'Inflazione in calo: i mercati scommettono sui tagli dei tassi, rally di fine anno', 'up'], ['2023-11-14', 'shock', .03, 0], ['2023-11-14', 'push', 'mkt', 0, .0012, 40], ['2023-11-14', 'push', 'sec', 0, .0010, 50], ['2023-11-14', 'reg', 0], ['2023-11-14', 'infl', 3.0],
       ['2024-06-06', 'polTo', 4.5], ['2024-09-18', 'polTo', 4.25], ['2024-12-12', 'polTo', 3.75],
@@ -2728,7 +2825,7 @@ M.taxOf = function (c) { return M.TAXC[c] || [.2, .2, .2, .25]; };
 
 M.Game = function (st, noSetup) {
   this.st = Object.assign({ seed: 1, level: 1, role: 'trader', years: 3, tax: true, maxLev: 3, name: 'Tu', scen: '' }, st);
-  if (this.st.ext === undefined && !noSetup) this.st.ext = 32;
+  if (this.st.ext === undefined && !noSetup) this.st.ext = 39;
   if (this.st.res === undefined) this.st.res = 'Italia'; this.applyTax();
   this.w = new M.World(this.st.seed, this.st.level, this.st.scen, this.st.ext, this.st.sz); M.refV = .25; M.refV64 = .2;
   this.w.mev = this.st.mev === undefined ? 1 : this.st.mev;
@@ -3047,12 +3144,12 @@ GP.companyMetrics = function (c) {
   const sitesF = 1 + .65 * (Math.pow(c.sites, .9) - 1); const msize = T.mkt * sitesF * w.demand * (1 + (ev.demand || 0)) * PO.sz;
   const attract = Math.min(4, Math.pow(Math.max(5, c.quality) / 50, .9) * (1 + c.brand / 100 * .9) / Math.pow(c.price / refP, T.e) * (this.st.ext >= 17 && c.price / refP > 1.0 ? Math.pow(1.0 / (c.price / refP), 10) : 1) * (1 + ((c.ceo ? c.ceo.q : 50) - 50) / 450) * (1 + .04 * ((c.team && c.team.cmo) || 0)));
   const posF = PO.rq ? Math.min(1, Math.pow(Math.max(5, c.quality) / PO.rq, 2.2)) * Math.min(1, Math.pow((c.brand + 8) / (PO.rb + 8), 1.3)) : 1;
-  const demand = msize * attract * posF * c.shock * (ev.viral > 0 ? 1.12 : 1) * (c.integ > 0 ? .95 : 1) * (c.rivF || 1);
-  const cap = c.emp * T.prod * PO.pr * (1 + .22 * c.auto) * (ev.strike > 0 ? .8 : 1);
+  const demand = msize * attract * posF * c.shock * (ev.viral > 0 ? 1.12 : 1) * (ev.rival > 0 ? .9 : 1) * (c.integ > 0 ? .95 : 1) * (c.rivF || 1);
+  const cap = c.emp * T.prod * PO.pr * (1 + .22 * c.auto) * (ev.strike > 0 ? .8 : 1) * (ev.brk > 0 ? .85 : 1) * (c.hrs ? 1.15 : 1);
   const units = Math.min(demand, cap), prem = demand > cap * 1.02 ? M.clamp(.005 * (c.quality - 45) + .003 * (c.brand - 20), -.1, .22) : 0; let rev = units * c.price * (1 + prem); /* con la capacità piena, qualità e marca si trasformano in prezzo */
-  const varc = units * T.vc * cpi * PO.vc * (1 - .03 * c.auto) * (c.ceo ? 1 - (c.ceo.q - 50) / 1000 : 1) * (1 - .025 * ((c.team && c.team.coo) || 0)) * (ev.sup > 0 ? 1.12 : 1);
+  const varc = units * T.vc * cpi * PO.vc * (1 - .03 * c.auto) * (c.ceo ? 1 - (c.ceo.q - 50) / 1000 : 1) * (1 - .025 * ((c.team && c.team.coo) || 0)) * (ev.sup > 0 ? 1.12 : 1) * (c.sup === 1 ? .92 : c.sup === 2 ? 1.1 : 1);
   const fr = c.fr || 0, cxl = (c.sites > 1 || fr > 0) ? (.011 * (c.sites - 1) + .003 * fr) * (c.ceo ? Math.max(.25, 1.15 - c.ceo.q / 100) : 1) : 0;
-  const sal = c.emp * T.sal * cpi * PO.sal * (1 + cxl), rent = c.sites * T.rent * cpi * PO.rent * (1 - (c.syn || 0)) * (1 + cxl);
+  const sal = c.emp * T.sal * cpi * PO.sal * (1 + cxl) * (ev.wage > 0 ? 1.06 : 1) * (c.hrs ? 1.1 : 1), rent = c.sites * T.rent * cpi * PO.rent * (1 - (c.syn || 0)) * (1 + cxl);
   const fo = fr > 0 ? this.frOutlet(c) : null, roy = fo ? fr * fo.rev * (c.frR || .06) / (1 + fr / 60) : 0, frSup = fo ? fr * fo.rev * .012 / (1 + fr / 60) : 0;
   const rev0 = rev; rev += roy;
   const admin = 1500 * cpi + .03 * rev0 + (c.ceo ? c.ceo.sal : 0) + frSup + (c.tp || 0);
@@ -3098,21 +3195,27 @@ GP.companyMonth = function (c) {
   if (c.fr || c.frT) this.frMonth(c);
   if (c.ceo && c.ceo.aut) this.ceoRun(c);
   const refRev = T.mkt * T.refP * w.cpi * .5;
-  const qT = 30 + this.coPos(c).q + 65 * (1 - Math.exp(-c.rnd / (M.QK * (.12 * refRev + 8000)))) - 5 * (c.fr || 0) / ((c.fr || 0) + 25); c.quality = M.clamp(c.quality + .08 * (qT - c.quality), 5, 99);
-  const bT = 8 + 85 * (1 - Math.exp(-c.mkt / (M.QK * (.08 * refRev + 5000)))); c.brand = M.clamp(c.brand + .06 * (bT - c.brand), 0, 98);
+  const qT = 30 + this.coPos(c).q + 65 * (1 - Math.exp(-c.rnd / (M.QK * (.12 * refRev + 8000)))) - 5 * (c.fr || 0) / ((c.fr || 0) + 25) + (c.sup === 1 ? -4 : c.sup === 2 ? 5 : 0); c.quality = M.clamp(c.quality + .08 * (qT - c.quality), 5, 99);
+  const bT = 8 + 85 * (1 - Math.exp(-c.mkt / (M.QK * (.08 * refRev + 5000)))) + (c.sup === 2 ? 3 : 0); c.brand = M.clamp(c.brand + .06 * (bT - c.brand), 0, 98);
   c.book = Math.max(0, c.book - c.book0 / 60);
   c.shock = M.clamp(1 + .05 * r.n(), .85, 1.15);
-  for (const k of ['strike', 'viral', 'sup']) if (c.ev[k] > 0) c.ev[k]--;
+  for (const k of ['strike', 'viral', 'sup', 'rival', 'wage', 'brk']) if (c.ev[k] > 0) c.ev[k]--;
   c.ev.demand = 0;
-  if (r.u() < .06) {
-    const e = r.i(5); const mo = Math.max(5000, m.ebitda);
+  if (r.u() < (this.st.ext >= 34 ? .085 : .06)) {
+    const e = r.i(this.st.ext >= 34 ? 11 : 5); const mo = Math.max(5000, m.ebitda);
     if (e === 0) { c.ev.strike = 1; c.lastEv = 'Sciopero: capacità produttiva ridotta del 20% per un mese'; }
     else if (e === 1) { const cost = Math.round(mo * (.6 + r.u()) / 1000) * 1000 + 8000; c.cash -= cost; c.lastEv = 'Causa legale: pagati ' + M.f.eur(cost); }
     else if (e === 2) { c.ev.viral = 1; c.brand = Math.min(98, c.brand + 8); c.lastEv = 'Recensione virale: domanda in aumento per un mese'; }
     else if (e === 3) { c.ev.sup = 3; c.lastEv = 'Rincaro delle materie prime: costi variabili +12% per 3 mesi'; }
-    else { const g = Math.round(c.emp * T.sal * .8 / 1000) * 1000; c.cash += g; c.lastEv = 'Bando pubblico vinto: contributo di ' + M.f.eur(g); }
+    else if (e === 4) { const g = Math.round(c.emp * T.sal * .8 / 1000) * 1000; c.cash += g; c.lastEv = 'Bando pubblico vinto: contributo di ' + M.f.eur(g); }
+    else if (e === 5) { c.ev.rival = c.brand >= 55 ? 2 : 4; c.lastEv = 'Un concorrente apre vicino a te: domanda −10% per ' + c.ev.rival + ' mesi' + (c.brand >= 55 ? ' (il tuo marchio forte limita il danno)' : ''); }
+    else if (e === 6) { const cost = Math.round(Math.max(6000, .02 * m.rev) / 1000) * 1000; c.cash -= cost; c.lastEv = 'Controllo fiscale: regolarizzazioni e consulenti per ' + M.f.eur(cost); }
+    else if (e === 7) { c.ev.wage = 6; c.lastEv = 'Pressione sui salari: stipendi +6% per 6 mesi'; }
+    else if (e === 8) { c.ev.brk = c.auto >= 3 ? 1 : 2; const cost = Math.round(Math.max(4000, .25 * m.ebitda) / 1000) * 1000; c.cash -= cost; c.lastEv = 'Guasto agli impianti: capacità −15% per ' + c.ev.brk + (c.ev.brk > 1 ? ' mesi' : ' mese') + ', riparazione ' + M.f.eur(cost) + (c.auto >= 3 ? ' (l\'automazione ha ridotto i tempi)' : ''); }
+    else if (e === 9) { const g = Math.round(Math.max(8000, 1.5 * mo) / 1000) * 1000; c.cash += g; c.lastEv = 'Commessa importante: incassati ' + M.f.eur(g); }
+    else { const g = Math.round(Math.max(5000, c.book0 / 12) / 1000) * 1000; c.cash += g; c.lastEv = 'Incentivo per gli investimenti: contributo di ' + M.f.eur(g); }
     (c.log = c.log || []).push({ d: this.w.day, t: c.lastEv }); if (c.log.length > 15) c.log.shift();
-    this.say(c.name + ': ' + c.lastEv, e === 2 || e === 4 ? 'up' : 'dn');
+    this.say(c.name + ': ' + c.lastEv, e === 2 || e === 4 || e === 9 || e === 10 ? 'up' : 'dn');
   }
   c.acc = { rev: 0, eb: 0, net: 0, units: 0 };
   if (c.listed && c.payout > 0 && c.cash > 0) {
@@ -3683,7 +3786,7 @@ GP.bk2ShelfMonth = function (b, x) { const w = this.w; x.shelf = x.shelf || []; 
   if (wv > 0) { const r = wr / wv; if (r < -.10) x.rep = Math.max(.6, x.rep - .015); else x.rep = Math.min(1.25, x.rep + .003); } };
 /* circuiti quotati: rinomina titoli finanziari grandi */
 M.World.prototype.initCircuits = function () {
-  this.circ = []; if (!(this.ext >= 20)) return; const fi = M.SECT.findIndex(s => s.k === 'fin'), want = [['ny', 'Visa Inc.', 'V', 1], ['ny', 'Mastercard Inc.', 'MA', 1], ['ny', 'American Express Co.', 'AXP', .5], ['mi', 'Nexi S.p.A.', 'NEXI', 0]]; const used = new Set(), ord = this.capOrder();
+  this.circ = []; if (!(this.ext >= 20)) return; const fi = M.SECT.findIndex(s => s.k === 'fin'), want = [['ny', 'Nova Payments Inc.', 'NVPY', 1], ['ny', 'Meridian Card Network Inc.', 'MCNW', 1], ['ny', 'Atlas Charge Co.', 'ATCH', .5], ['mi', 'Pagamenti Lombardi S.p.A.', 'PLOM', 0]]; const used = new Set(), ord = this.capOrder();
   for (const [ex, nm, tk, pr] of want) { const ei = M.EXCH.findIndex(e => e.k === ex); let g = ord.find(i => this.sec[i] === fi && this.exch[i] === ei && !used.has(i) && this.A[i] && this.A[i].cls === 's'); if (g === undefined) g = ord.find(i => this.exch[i] === ei && !used.has(i)); if (g === undefined) continue; used.add(g); if (this.A.some(a => a && a.tk === tk && a.gid !== g)) continue; this.A[g].name = nm; this.A[g].tk = tk; this.circ.push({ g, prestige: pr, vol: 0 }); }
 };
 })();
@@ -5264,7 +5367,14 @@ GP2.advRivGen = function (i, t, nat, rnd) { // rnd(k) -> uniforme in [0,1)
   const pk = (k, arr) => arr[Math.floor(rnd(k) * arr.length) % arr.length], lr = (k, a, b) => a + (b - a) * rnd(k), L = (k, a, b) => Math.exp(Math.log(a) + (Math.log(b) - Math.log(a)) * rnd(k));
   const N = nat === 'IT' ? null : pk(1, M.ARNAT); const sur = N ? pk(2, N[2]) : pk(2, M.A_LN), city = N ? pk(3, N[3]) : pk(3, M.A_CITY), w1 = pk(4, M.ARW1), w2 = pk(5, M.ARW2), fm = rnd(6) < .5 ? pk(7, M.A_FM) : pk(7, M.A_MM), alt = rnd(8) < .5;
   let sub = null; if (t === 'spc') sub = pk(9, M.ARSUB); let n;
-  if (t === 'ind') n = !N ? (alt ? 'Studio ' + sur : fm + ' ' + sur + ' Consulenza') : (alt ? sur + ' Wealth Advisers' : sur + ' Independent Advisory');
+  const V35 = !N && this.w && this.w.ext >= 35, ITS = { cry: 'Cripto e Asset Digitali', imp: 'Consulenza per Imprenditori', exp: 'Italiani all\'Estero' }, ITW2 = ['Consulenza Finanziaria', 'Patrimoni', 'Investimenti', 'Gestioni Patrimoniali', 'Pianificazione Finanziaria'];
+  if (V35) { const w3 = pk(5, ITW2);
+    if (t === 'ind') n = alt ? 'Studio ' + sur : 'Studio ' + sur + ' Consulenza Finanziaria';
+    else if (t === 'bou') n = alt ? 'Studio ' + sur + ' e Associati' : w1 + ' ' + w3;
+    else if (t === 'fin') n = alt ? w1 + ' Investimenti Online' : 'Risparmio ' + w1;
+    else if (t === 'spc') n = 'Studio ' + sur + ' ' + (ITS[sub[0]] || sub[1]);
+  }
+  if (V35 && n) {} else if (t === 'ind') n = !N ? (alt ? 'Studio ' + sur : fm + ' ' + sur + ' Consulenza') : (alt ? sur + ' Wealth Advisers' : sur + ' Independent Advisory');
   else if (t === 'bou') n = !N ? (alt ? sur + ' & Partners' : w1 + ' ' + w2) : (alt ? sur + ' Partners ' + city : w1 + ' ' + w2 + ' ' + N[0]);
   else if (t === 'ban') { if (!N) n = ['Banca ' + city, 'Banca Popolare di ' + city, 'Cassa di Risparmio di ' + city, 'Credito ' + w1][Math.floor(rnd(10) * 4)]; else n = { CH: 'Banque ' + sur + ' ' + city, DE: sur + ' Privatbank', FR: 'Banque ' + sur, GB: sur + ' & Co Private Bank', US: sur + ' Trust Company', LU: sur + ' Banque Privée', ES: 'Banco ' + sur, SG: sur + ' Private Bank', NL: sur + ' Bank' }[N[0]]; }
   else if (t === 'fin') n = alt ? w1 + 'Invest' : (N ? w1 + ' Digital Bank' : 'Robo' + w1);
@@ -7622,6 +7732,14 @@ GP.amBoard = function () {
     p.fxc[cu] = have - u; p.fxb[cu] = (p.fxb[cu] || 0) - basis; if (p.fxc[cu] < 1e-6) { delete p.fxc[cu]; delete p.fxb[cu]; } p.cash += e - tax; p.taxPaid += tax; this.dirty = true;
     this.say('Venduti ' + M.f.n0(u) + ' ' + M.CUR[cu].k + ': incassati ' + eur(e - tax) + (gain >= 0 ? ' (guadagno di cambio ' : ' (perdita di cambio ') + eur(Math.abs(gain)) + ')', gain >= 0 ? 'up' : 'dn'); return { ok: true, e: e - tax };
   };
+  /* cambio tra due valute (anche l'euro): vendi la prima e compra la seconda; spread 0,3% su ogni passaggio, con l'euro uno solo */
+  GP.fxCross = function (from, to, e) {
+    e = Math.round(e || 0); if (from === to) return { ok: false, msg: 'Scegli due valute diverse' };
+    if (from === 'eur') return this.fxBuy(+to, e); if (to === 'eur') { const u = e / this.w.fxL[+from]; return this.fxSell(+from, u); }
+    const have = (this.p.fxc || {})[+from] || 0, w = this.w; if (!(e >= 100)) return { ok: false, msg: 'Importo minimo 100 €' }; if (!M.CUR[+from] || !M.CUR[+to]) return { ok: false, msg: 'Valuta non valida' };
+    const u = Math.min(have, e / w.fxL[+from]); if (!(u > 0)) return { ok: false, msg: 'Non hai questa valuta' };
+    const r = this.fxSell(+from, u); if (!r.ok) return r; return this.fxBuy(+to, Math.floor(r.e));
+  };
   const nw1 = GP.nwParts; GP.nwParts = function () { const r = nw1.call(this), v = this.fxTot(); if (v) { r.pers += v; r.total += v; } return r; };
   const ed1 = GP.entitiesDay;
   GP.entitiesDay = function () {
@@ -8847,7 +8965,7 @@ M.Game.prototype.sriW = function (g) { const v = this.sri(g); return v ? ' · ri
    L'esposizione per nazione si calcola dai titoli e dalle obbligazioni in portafoglio. Il filtro mostra i prodotti con almeno il 75% in quella nazione. */
 (function () {
   const GP = M.Game.prototype, LIM = .75;
-  M.GEO_LIST = [...new Set(M.EXCH.map(e => e.ct))].sort((a, b) => a.localeCompare(b, 'it'));
+  M.geoList = () => [...new Set(M.EXCH.map(e => e.ct))].sort((a, b) => a.localeCompare(b, 'it')); M.GEO_LIST = M.geoList();
   GP.fundGeo = function (g) {
     const w = this.w, f = w.fundMap[g]; if (!f || !f.mem || !f.mem.length) return null; const b = (w.day / 64) | 0, c = f._geo; if (c && c.b === b && c.n === f.mem.length) return c.m;
     const m = {}; let tot = 0; for (let j = 0; j < f.mem.length; j++) { const x = f.mem[j], wj = f.w ? f.w[j] : 0; if (!(wj > 0)) continue; let ct = null;
@@ -8857,7 +8975,7 @@ M.Game.prototype.sriW = function (g) { const v = this.sri(g); return v ? ' · ri
   };
   GP.geoOk = function (g, ct) { const m = this.fundGeo(g); return !!(m && (m[ct] || 0) >= LIM); };
   GP.geoTxt = function (g, ct) { const m = this.fundGeo(g); return m && m[ct] ? ct + ' ' + Math.round(m[ct] * 100) + '%' : ''; };
-  const opts = [['', 'Tutte']].concat(M.GEO_LIST.map(c => [c, c]));
+  const opts = [['', 'Tutte']].concat(M.geoList().map(c => [c, c]));
   for (const k of ['etf', 'fund']) if (M.ACF && M.ACF[k] && !M.ACF[k].some(x => x.k === 'f8')) M.ACF[k].push({ k: 'f8', n: 'Nazione (almeno 75%)', o: opts });
   const ac = GP.advCatalog;
   GP.advCatalog = function (cat, o) {
@@ -9004,6 +9122,51 @@ M.Game.prototype.sriW = function (g) { const v = this.sri(g); return v ? ' · ri
     const a = this.p.am; if (!a || i >= a.staff) return { ok: false, msg: 'Posto non valido' }; const cur = this.amPerson(i), cost = this.amPay(cur) * 3; if (a.cash < cost) return { ok: false, msg: 'Cassa insufficiente: servono ' + M.f.eur(cost) + ' di buonuscita e selezione' };
     const c = this.colCands(i).find(x => x.rs === rs); if (!c) return { ok: false, msg: 'Candidato non più disponibile' }; a.cash -= cost; a.acc.cost += cost; a.rs = a.rs || []; a.rs[i] = rs; a.sm = a.sm || []; a.sm[i] = 1; this.dirty = true;
     if (this.amStaffPenalty) this.amStaffPenalty(); return { ok: true, msg: c.p.n + ' è il nuovo ' + (c.p.role === 'Gestore' ? 'gestore' : 'analista') + ' (' + M.f.eur(cost) + ' di selezione e buonuscita)' };
+  };
+})();
+
+/* ============ Mercato Vivo — gestione aziendale più profonda: fornitori e turni, vista per sede, valore dell'AD, espansione ragionata ============ */
+(function () {
+  const GP = M.Game.prototype;
+  M.CO_SUP = [['Standard', 'Qualità di mercato, costi invariati'], ['Economici', 'Costi variabili −8%, qualità target −4'], ['Premium', 'Costi variabili +10%, qualità target +5, marchio +3']];
+  /* leve: fornitori (0 standard, 1 economici, 2 premium) e turni estesi (0/1: capacità +15%, stipendi +10%) */
+  GP.coSet = function (c, k, v) {
+    if (k === 'sup') { v = +v; if (!(v >= 0 && v <= 2)) return { ok: false, msg: 'Scelta non valida' }; c.sup = v; }
+    else if (k === 'hrs') { c.hrs = v ? 1 : 0; }
+    else return { ok: false, msg: 'Leva sconosciuta' };
+    this.refreshCompany(c); this.dirty = true; return { ok: true };
+  };
+  /* vista per sede: valori medi di una sede, costo e rientro stimato di una nuova sede */
+  GP.coSiteView = function (c) {
+    const T = M.CTYPES[c.type], m = this.companyMetrics(c), n = Math.max(1, c.sites);
+    const cost = Math.round(T.start * (1 + .1 * (c.sites - 1)) / 1000) * 1000, per = m.ebitda / n, marg = Math.max(0, per * .7), pb = marg > 0 ? cost / marg : null;
+    let tip; if (m.util > .93) tip = 'La capacità è quasi piena: una nuova sede o i turni estesi aumentano le vendite.'; else if (m.util < .65) tip = 'La capacità è sottoutilizzata: prima di aprire altre sedi aumenta la domanda (marketing, prezzo, qualità).'; else tip = 'La capacità è in equilibrio.';
+    if (pb !== null && pb > 60) tip += ' Il rientro di una nuova sede sarebbe lungo.';
+    return { n, rev: m.rev / n, ebitda: per, margin: m.margin, util: m.util, cost, pb, tip, emp: c.emp / n };
+  };
+  /* valore dell'AD: differenza di EBITDA con e senza di lui (il compenso è già compreso) */
+  GP.ceoValue = function (c) {
+    const ce = c.ceo; if (!ce) return null; const m = this.companyMetrics(c); c.ceo = null; let m0; try { m0 = this.companyMetrics(c); } finally { c.ceo = ce; }
+    return { net: m.ebitda - m0.ebitda, gross: m.ebitda - m0.ebitda + ce.sal, dem: m0.demand > 0 ? m.demand / m0.demand - 1 : 0, vc: m0.varc > 0 ? m.varc / Math.max(1, m.units) / (m0.varc / Math.max(1, m0.units)) - 1 : 0, sal: ce.sal };
+  };
+  /* AD autonomo (ext 34): espande in base al rientro dell'investimento, sceglie fornitori e turni */
+  const cr = GP.ceoRun;
+  GP.ceoRun = function (c) {
+    cr.call(this, c); const ce = c.ceo; if (!ce || !ce.aut || this.st.ext < 34 || !this.p.companies.includes(c)) return;
+    const P = M.CEOP[ce.p || 0], T = M.CTYPES[c.type], r = this.rng, s = ce.q / 100, res = this.coReserve(c), acts = []; let m = this.companyMetrics(c);
+    c.utE = c.utE === undefined ? m.util : c.utE * .6 + m.util * .4;
+    const h = c.hist.slice(-3), prof = h.length >= 3 && h.every(x => x.net > 0), cost = Math.round(T.start * (1 + .1 * (c.sites - 1)) / 1000) * 1000;
+    const per = Math.max(1, m.ebitda / Math.max(1, c.sites)) * .7, pb = cost / per, lim = 24 + 60 * P.g * (.6 + .4 * s);
+    if (prof && c.sites < ce.maxS && c.utE > .84 && pb < lim && r.u() < .25 + .4 * P.g) {
+      if (c.cash - cost < res * .5 && P.debt > 0 && c.ebA > 0) { const x = Math.min(this.maxDebt(c) * P.debt * .6, cost); if (x > 0) this.borrow(c, x); }
+      const o = this.capex(c, 'site'); if (o.ok) acts.push('apre una nuova sede (' + c.sites + '): rientro stimato in ' + Math.round(pb) + ' mesi');
+    }
+    m = this.companyMetrics(c);
+    const wantSup = P.k === 'eff' ? 1 : (['mkt', 'vis', 'inn'].includes(P.k) && c.cash > res * 1.5 && m.margin > .12) ? 2 : 0;
+    if ((c.sup || 0) !== wantSup) { c.sup = wantSup; acts.push('passa a fornitori ' + M.CO_SUP[wantSup][0].toLowerCase()); }
+    const wantH = (m.util > .97 && m.margin > .08) ? 1 : ((c.hrs && m.util < .8) ? 0 : (c.hrs || 0));
+    if ((c.hrs || 0) !== wantH) { c.hrs = wantH; acts.push(wantH ? 'attiva i turni estesi' : 'torna agli orari normali'); }
+    if (acts.length) { this.ceoLog(c, acts.join(', ')); this.refreshCompany(c); }
   };
 })();
 
@@ -9187,7 +9350,7 @@ function viewMarket() {
 
   if ((ui.cls === 'e' || ui.cls === 'm') && G.p.am && G.p.am.funds && G.p.am.funds.length) { const kd = ui.cls === 'e' ? 'e' : 'm', mine = G.p.am.funds.filter(g => { const f = w.fundMap[g]; return f && !f.closed && f.kind === kd && ids.includes(g); }); if (mine.length) { const ms = new Set(mine); ids = mine.concat(ids.filter(g => !ms.has(g))); } }
   const tot = ids.length, lim = ui.page * 50; const shown = ids.slice(0, lim);
-  h += (ui.cls === 'y' ? `<div class="note">Comprare una valuta significa tenerla: guadagni se si rafforza sull'euro e perdi se si indebolisce. Le azioni, le obbligazioni, le materie prime e le cripto estere risentono dello stesso cambio. Il dollaro e il franco di solito salgono nei crolli, le valute emergenti scendono.</div>` : '') + `<div class="note">${tot} ${tot === 1 ? 'strumento' : 'strumenti'}</div><div class="card list" style="padding:4px 12px">` + (shown.length ? shown.map(g => assetRow(g, ui.cls === 's' ? stockMetric(g, ui.sort) : (catRow[g] ? catMetric(catRow[g], mx.sort, ui.cls) : undefined))).join('') : '<div class="note" style="padding:14px 0">Nessun risultato. ' + (ui.cls === 'w' ? 'Aggiungi titoli ai preferiti con la stella nella scheda.' : mcat && (mx.f1 || mx.f2 || mx.f3 || mx.f4) ? (mx.f3 && mx.f3 !== 'acc' && !G.w.funds.some(f => f.dist) ? 'Questa partita è stata creata con una versione vecchia e non ha strumenti a distribuzione: iniziane una nuova per averli. ' : '') + 'Prova ad allentare un filtro o premi «Azzera i filtri».' : '') + '</div>') + '</div>';
+  h += (ui.cls === 'y' ? `<div class="note">Comprare una valuta significa tenerla: guadagni se si rafforza sull'euro e perdi se si indebolisce. Le azioni, le obbligazioni, le materie prime e le cripto estere risentono dello stesso cambio. Il dollaro e il franco di solito salgono nei crolli, le valute emergenti scendono.</div><div class="card"><div class="row"><span class="sp"><b>Euro (EUR)</b><small class="mut"> · valuta di conto</small></span><b class="num">${eur(G.p.cash)}</b></div><div class="note" style="margin:4px 0 6px">L'euro è la valuta in cui tieni la liquidità: compri euro cambiando i saldi esteri, e lo investi in ETF e fondi monetari in euro.</div><div class="row" style="gap:6px"><button class="btn ghost sm" data-eurmon>ETF monetari in euro</button><button class="btn ghost sm" data-eurfx>Cambia valute</button></div></div>` : '') + `<div class="note">${tot} ${tot === 1 ? 'strumento' : 'strumenti'}</div><div class="card list" style="padding:4px 12px">` + (shown.length ? shown.map(g => assetRow(g, ui.cls === 's' ? stockMetric(g, ui.sort) : (catRow[g] ? catMetric(catRow[g], mx.sort, ui.cls) : undefined))).join('') : '<div class="note" style="padding:14px 0">Nessun risultato. ' + (ui.cls === 'w' ? 'Aggiungi titoli ai preferiti con la stella nella scheda.' : mcat && (mx.f1 || mx.f2 || mx.f3 || mx.f4) ? (mx.f3 && mx.f3 !== 'acc' && !G.w.funds.some(f => f.dist) ? 'Questa partita è stata creata con una versione vecchia e non ha strumenti a distribuzione: iniziane una nuova per averli. ' : '') + 'Prova ad allentare un filtro o premi «Azzera i filtri».' : '') + '</div>') + '</div>';
   if (tot > lim) h += `<button class="btn ghost blk" data-more>Mostra altri (${tot - lim})</button>`;
   return h;
 }
@@ -9364,7 +9527,7 @@ function openCompany(id) {
     if (c.lastEv) h += `<div class="note">Ultimo evento: ${esc(c.lastEv)}</div>`;
     if (c.hist.length > 1) h += `<h3>EBITDA mensile</h3>${bars(c.hist.slice(-24).map(x => x.eb), { h: 90 })}`;
     h += coPlus(c);
-    h += '\x01mg'; h += `<div class="note" style="margin:0 0 8px">Qui regoli come lavora l’azienda: prezzo, marketing, ricerca e personale.</div><div class="card">${stp('price', 'Prezzo (' + T.u + ')', F.n2(c.price))}${stp('mkt', 'Marketing / mese', eur(c.mkt))}${stp('rnd', 'Ricerca e sviluppo / mese', eur(c.rnd))}${stp('emp', T.en || 'Dipendenti', c.emp)}<div class="note">Prezzo di riferimento del mercato: ${F.n2(m.refP)}. Più il prezzo è alto, meno domanda; qualità e brand compensano.</div></div>`;
+    h += coSiteHtml(c);     h += '\x01mg'; h += `<div class="note" style="margin:0 0 8px">Qui regoli come lavora l’azienda: prezzo, marketing, ricerca e personale.</div>${coLeversHtml(c)}<div class="card">${stp('price', 'Prezzo (' + T.u + ')', F.n2(c.price))}${stp('mkt', 'Marketing / mese', eur(c.mkt))}${stp('rnd', 'Ricerca e sviluppo / mese', eur(c.rnd))}${stp('emp', T.en || 'Dipendenti', c.emp)}<div class="note">Prezzo di riferimento del mercato: ${F.n2(m.refP)}. Più il prezzo è alto, meno domanda; qualità e brand compensano.</div></div>`;
     h += coQB(c);
     h += '\x01gr'; h += `<div class="note" style="margin:0 0 8px">Qui fai crescere l’azienda: automazione, nuove sedi, franchising e amministratore delegato.</div><div class="grid2"><button class="btn ghost" data-cx="auto">Automazione ${c.auto}/5<br><small class="mut">${eur(Math.round(T.start * .25 * (1 + .5 * c.auto) / 1000) * 1000)}</small></button><button class="btn ghost" data-cx="site">Nuova sede (${c.sites}/100)<br><small class="mut">${eur(Math.round(T.start * (1 + .1 * (c.sites - 1)) / 1000) * 1000)}</small></button></div>`;
     h += coFran(c) + (c.hired ? '' : coCeo(c));
@@ -9400,6 +9563,7 @@ function openCompany(id) {
     if (d.ceof) { msg(G.fireCeo(c)); sh.render(); return true; }
     if (d.ceos) { const k = d.ceos; if (k === 'P') G.ceoSet(c, 'pay', !c.ceo.pay); else if (k[0] === 'S') G.ceoSet(c, 'maxS', c.ceo.maxS + +k.slice(1)); else if (k[0] === 'F') G.ceoSet(c, 'maxF', c.ceo.maxF + +k.slice(1)); sh.render(); return true; }
     if (d.cx) { msg(G.capex(c, d.cx)); return true; }
+    if (d.cset) { const [k, v] = d.cset.split(':'); msg(G.coSet(c, k, +v)); return true; }
     if (d.fa) { const x = pnum($('#amt', sh.body).value); if (!x) { toast('Inserisci un importo', true); return true; } const f = d.fa; msg(f === 'borrow' ? G.borrow(c, x) : f === 'repay' ? G.repay(c, x) : f === 'inject' ? G.injectCo(c, x) : f === 'withdraw' ? G.withdrawCo(c, x) : G.buyback(c, x)); return true; }
     if (d.ipo !== undefined) { const r = G.ipo(c, float, ui.exSel !== undefined ? ui.exSel : 0, ui.exCf !== false); if (r.ok) { toast('Quotata in Borsa!'); } msg(r); return true; }
     if (d.sellco !== undefined) { const r = G.sellCompany(c); if (r.ok) { toast('Società venduta per ' + eur(r.price)); sh.close(); refresh(true); } else toast(r.msg, true); return true; }
@@ -9847,6 +10011,20 @@ function coFran(c) {
   h += `<div class="note">Gli affiliati pagano una quota d'ingresso e una royalty sui loro ricavi, senza che tu investa in nuove sedi. Più brand e qualità hai, più affiliati puoi avere. Ogni sede propria in più rende meno della precedente (mercato in parte già servito).${W.map(x => '<br>• ' + x).join('')}</div></div>`;
   return h;
 }
+/* ---- vista per sede ed eventi ---- */
+function coSiteHtml(c) {
+  if (!G.coSiteView) return ''; const V = G.coSiteView(c), ev = c.ev || {}, EV = [['strike', 'Sciopero'], ['viral', 'Recensione virale'], ['sup', 'Rincaro materie prime'], ['rival', 'Concorrente vicino'], ['wage', 'Salari in aumento'], ['brk', 'Guasto agli impianti']].filter(x => ev[x[0]] > 0);
+  let h = `<h3>Per sede</h3><div class="card"><div class="grid3">${kvh('Sedi proprie', String(V.n))}${kvh('Ricavi/sede', eur(V.rev))}${kvh('EBITDA/sede', eur(V.ebitda), cl(V.ebitda))}${kvh('Margine', F.pc(V.margin, 0), cl(V.margin))}${kvh('Addetti/sede', V.emp.toFixed(1))}${kvh('Nuova sede', eur(V.cost))}</div>`;
+  h += `<div class="row" style="margin-top:8px"><span class="sp">Rientro di una nuova sede</span><b class="num">${V.pb === null ? 'non stimabile' : V.pb > 120 ? 'oltre 10 anni' : V.pb < 12 ? Math.round(V.pb) + ' mesi' : F.n1(V.pb / 12) + ' anni'}</b></div><div class="note" style="margin:4px 0 0">${V.tip}</div>`;
+  if (EV.length || c.lastEv) h += `<div class="note" style="margin-top:6px">${EV.length ? '<b>In corso</b>: ' + EV.map(x => x[1] + ' (' + ev[x[0]] + ' ' + (ev[x[0]] > 1 ? 'mesi' : 'mese') + ')').join(', ') + '.<br>' : ''}${c.lastEv ? '<b>Ultimo evento</b>: ' + esc(c.lastEv) : ''}</div>`;
+  return h + '</div>';
+}
+function coLeversHtml(c) {
+  if (!G.coSet) return ''; const sup = c.sup || 0;
+  let h = `<h3>Fornitori e turni</h3><div class="card"><div class="note" style="margin:0 0 6px">Fornitori: ${M.CO_SUP[sup][1]}.</div><div class="seg">${M.CO_SUP.map((x, i) => `<button data-cset="sup:${i}" class="${sup === i ? 'on' : ''}">${x[0]}</button>`).join('')}</div>`;
+  h += `<div class="row" style="margin-top:10px"><span class="sp">Turni estesi <small class="mut">capacità +15%, stipendi +10%</small></span><button class="btn ${c.hrs ? '' : 'ghost'} sm" data-cset="hrs:${c.hrs ? 0 : 1}">${c.hrs ? 'Attivi' : 'Spenti'}</button></div></div>`;
+  return h;
+}
 /* ---- amministratore delegato: personalità e autonomia ---- */
 function coCeo(c) {
   const T = M.CTYPES[c.type], ce = c.ceo, st = coC[c.id] = coC[c.id] || { p: 0, t: 1, a: 1 }, m = c.m || G.companyMetrics(c);
@@ -9854,6 +10032,7 @@ function coCeo(c) {
   if (ce) {
     const P = M.CEOP[ce.p || 0];
     h += `<div class="grid3">${kvh('Nome', esc(ce.n))}${kvh('Personalità', P.n)}${kvh('Abilità', Math.round(ce.q) + '/100')}${kvh('Compenso', eur(ce.sal) + '/mese')}${kvh('Gestione', ce.aut ? 'Autonomia totale' : 'Consulente')}${kvh('In carica da', Math.max(0, Math.round((G.w.day - ce.d0) / 21)) + ' mesi')}</div><div class="note">${esc(P.d)}</div>`;
+    { const V = G.ceoValue ? G.ceoValue(c) : null; if (V) h += `<div class="card" style="margin:8px 0"><div class="row"><span class="sp">Valore dell'AD al mese</span><b class="num ${V.net >= 0 ? 'up' : 'dn'}">${V.net >= 0 ? '+' : '−'}${eur(Math.abs(V.net))}</b></div><div class="note" style="margin:4px 0 0">Differenza di EBITDA tra gestire con lui e senza (compenso già detratto). Domanda ${V.dem >= 0 ? '+' : '−'}${F.pc(Math.abs(V.dem), 1)}, costo unitario ${V.vc >= 0 ? '+' : '−'}${F.pc(Math.abs(V.vc), 1)}.${V.net < 0 ? ' Oggi costa più di quanto rende: con più sedi o affiliati la resa cresce.' : ''}</div></div>`; }
     h += `<div class="row" style="gap:6px;flex-wrap:wrap;margin:8px 0"><button class="btn ${ce.aut ? '' : 'ghost'} sm" data-ceoa="${ce.aut ? 0 : 1}">${ce.aut ? 'Autonomia totale: attiva' : 'Attiva autonomia totale'}</button><button class="btn ghost sm" data-ceof="1">Sostituisci (${eur(ce.sal * 6)})</button></div>`;
     if (ce.aut) {
       h += `<div class="note" style="margin:4px 0">Con l'autonomia totale l'AD decide da solo ogni mese: prezzi, assunzioni, ricerca, marketing, nuove sedi, automazione, affiliati, debito e dividendi, in base alla sua personalità e abilità. Il compenso sale del 25%. Imposta i suoi limiti:</div>`;
@@ -9866,6 +10045,7 @@ function coCeo(c) {
   } else {
     h += `<div class="note" style="margin:0 0 8px">Ora gestisci tu l'impresa. Un AD riduce la complessità di molte sedi e affiliati e, se gli dai autonomia totale, prende le decisioni al posto tuo. Scegli la personalità:</div><div class="row" style="gap:6px;flex-wrap:wrap">${M.CEOP.map((p, i) => `<button class="btn ${st.p === i ? '' : 'ghost'} sm" data-ceop="${i}">${p.n}</button>`).join('')}</div><div class="note" style="margin:8px 0">${esc(M.CEOP[st.p].d)}</div>`;
     h += `<div class="row" style="gap:6px;flex-wrap:wrap">${[0, 1, 2].map(i => { const o = G.ceoOffer(c, i, st.p); return `<button class="btn ${st.t === i ? '' : 'ghost'} sm" data-ceot="${i}">${['Esperto', 'Senior', 'Top'][i]} ${o.q}<br><small>${eur(st.a ? o.salA : o.sal)}/mese</small></button>`; }).join('')}</div>`;
+    h += `<div class="note" style="margin:8px 0 0"><b>Cosa dà ogni livello</b>${[0, 1, 2].map(i => { const q = G.ceoOffer(c, i, st.p).q; return `<br>• ${['Esperto', 'Senior', 'Top'][i]} (${q}): domanda ${q >= 50 ? '+' : '−'}${F.pc(Math.abs(q - 50) / 450, 1)}, costi variabili −${F.pc((q - 50) / 1000, 1)}, complessità delle sedi ×${Math.max(.25, 1.15 - q / 100).toFixed(2)}, errori di giudizio ${F.pc(1 - q / 100, 0)}`; }).join('')}<br>Un livello più alto rende di più solo se l'azienda è abbastanza grande da ripagare il compenso.</div>`;
     const o = G.ceoOffer(c, st.t, st.p), sal = st.a ? o.salA : o.sal, ratio = m.ebitda > 0 ? sal / m.ebitda : 9;
     h += `<div class="row" style="gap:6px;flex-wrap:wrap;margin-top:8px"><button class="btn ${st.a ? '' : 'ghost'} sm" data-ceoh="a">${st.a ? 'Autonomia totale: sì' : 'Autonomia totale: no (consulente)'}</button><button class="btn" data-ceoh="go">Assumi · selezione ${eur(o.fee)}</button></div>`;
     h += `<div class="note">Compenso ${eur(sal)} al mese = ${ratio > 5 ? 'più del tuo EBITDA attuale' : F.pc(ratio, 0) + ' del tuo EBITDA attuale'}.${ratio > .5 ? ' Per un\'impresa piccola un AD costoso rischia di far entrare in perdita: conviene con più sedi o affiliati.' : ''}</div>`;
@@ -11614,7 +11794,7 @@ window.bank2Html = function (b) {
     const cs = G.bk2Circuits();
     h += `<div class="card"><div class="note">Le carte usano i circuiti dei grandi network, che sono quotati in Borsa: ogni transazione paga una piccola quota al circuito. I saldi a rate sono un credito al consumo (rischio di perdita).</div>${cs.map(c => `<div class="row" style="margin:6px 0"><div class="sp"><b>${esc(c.n)}</b><div class="note" style="margin:0">${esc(c.tk)} · ${F.n2(c.px)} €</div></div><button class="btn ghost sm" data-asset="${c.g}">📈 Titolo</button></div>`).join('')}</div>`;
     const nl = (x.net && x.net.lvl) || 0, nmI = b.name + ' Pay';
-    h += `<div class="card"><b>Circuito interno «${esc(nmI)}»</b><div class="note" style="margin:2px 0 6px">${nl ? 'Accettazione presso gli esercenti: ' + [0, 18, 32, 48, 62, 75][nl] + '% (livello ' + nl + '/5). Incassi anche la quota del circuito (0,07% della spesa) e non paghi Visa/Mastercard, ma le carte funzionano solo dove il circuito è accettato.' : 'Con il circuito tuo non paghi la quota ai grandi network e incassi la quota del circuito, ma all\'inizio pochi esercenti lo accettano.'}</div>${nl >= 5 ? '' : btn('net', '', nl ? 'Amplia la rete (' + F.big((nl === 0 ? 5e6 : 3e6 * nl) * Math.max(.25, b.d0 / 60e6)) + ')' : 'Crea il circuito (' + F.big(5e6 * Math.max(.25, b.d0 / 60e6)) + ')', '', 'ac')}</div>`;
+    h += `<div class="card"><b>Circuito interno «${esc(nmI)}»</b><div class="note" style="margin:2px 0 6px">${nl ? 'Accettazione presso gli esercenti: ' + [0, 18, 32, 48, 62, 75][nl] + '% (livello ' + nl + '/5). Incassi anche la quota del circuito (0,07% della spesa) e non paghi i circuiti esterni, ma le carte funzionano solo dove il circuito è accettato.' : 'Con il circuito tuo non paghi la quota ai grandi network e incassi la quota del circuito, ma all\'inizio pochi esercenti lo accettano.'}</div>${nl >= 5 ? '' : btn('net', '', nl ? 'Amplia la rete (' + F.big((nl === 0 ? 5e6 : 3e6 * nl) * Math.max(.25, b.d0 / 60e6)) + ')' : 'Crea il circuito (' + F.big(5e6 * Math.max(.25, b.d0 / 60e6)) + ')', '', 'ac')}</div>`;
     h += `<h3>Le tue carte</h3>` + (x.cards.length ? x.cards.map(c => { const T = M.BK_TIER[c.tier], cr = cs.find(q => q.g === c.circ), kd = c.kind === 'deb' ? 'debito' : c.kind === 'pre' ? 'prepagata' : c.kind === 'biz' ? 'aziendale' : 'credito'; return `<div class="card"><div class="row"><div style="width:46px;height:30px;border-radius:6px;background:${M.BK_COLORS[c.color] || c.color || '#555'};flex:none"></div><div class="sp" style="margin-left:10px"><b>${esc(c.name)}</b> <span class="note" style="margin:0">${T[0]} · ${kd} · ${c.circ === 'int' ? esc(nmI) : cr ? esc(cr.n) : '—'}</span><div class="note" style="margin:0">${Math.round(c.cl).toLocaleString('it-IT')} clienti · ${c.kind === 'biz' ? 'fatturato medio' : 'reddito medio'} ${F.big(c.Ibar || 0)} · ricavo netto ${F.big(c.inc || 0)}/mese</div></div></div><div class="row" style="margin-top:8px;font-size:13px"><span class="sp">${c.kind === 'biz' ? 'Fatturato min.' : 'Reddito min.'} ${F.big(c.minInc)}${c.plafond ? ' · Plafond ' + (c.pm && c.pm < c.plafond ? F.big(c.pm) + ' – ' : 'max ') + F.big(c.plafond) + (c.pm && c.pe ? ' (medio ' + F.big(c.pe) + ')' : '') : ''} · Canone ${F.big(c.fee)}${c.kind === 'pre' ? ' · Ricarica ' + F.n2(c.reload || 0) + '%' : ''} · Estero ${F.n2(c.fx || 0)}% · Cashback ${F.n2(c.cb || 0)}%${c.pt ? ' · Punti ' + F.n2(c.pt) + '%' : ''}${c.lg ? ' · Lounge ' + (c.lg === 2 ? 'illimitate' : '4/anno') : ''}${c.tr ? ' · Ass. viaggi' : ''}${c.pp ? ' · Prot. acquisti' : ''}${c.cn ? ' · Concierge' : ''}${(c.bn || []).map(k => ' · ' + M.BK_BEN[k][0]).join('')}</span></div><div class="row" style="margin-top:6px;flex-wrap:wrap">${btn('cset', c.id, 'Canone −5', 'fee:-5')}${btn('cset', c.id, '+5', 'fee:5')}${btn('cset', c.id, 'Estero −0,5', 'fx:-.5')}${btn('cset', c.id, '+0,5', 'fx:.5')}${btn('cset', c.id, 'Cashback −0,25', 'cb:-.25')}${btn('cset', c.id, '+0,25', 'cb:.25')}${c.kind === 'pre' ? btn('cset', c.id, 'Ricarica −0,25', 'reload:-.25') + btn('cset', c.id, '+0,25', 'reload:.25') : ''}${c.kind === 'cred' || c.kind === 'biz' ? btn('cset', c.id, 'Plafond −20%', 'pl:-1') + btn('cset', c.id, '+20%', 'pl:1') + btn('cset', c.id, 'Reddito min −10%', 'mi:-1') + btn('cset', c.id, '+10%', 'mi:1') : btn('cset', c.id, 'Reddito min −10%', 'mi:-1') + btn('cset', c.id, '+10%', 'mi:1')}</div>${cardForm('e' + c.id, c, cs, nl, nmI)}<div class="row" style="margin-top:6px">${btn('con', c.id, c.on ? 'Sospendi' : 'Riattiva')}${btn('cdel', c.id, 'Ritira', '', 'dn')}</div></div>`; }).join('') : '<div class="card"><div class="note">Non hai ancora carte.</div></div>');
     h += `<h3>Nuova carta</h3><div class="card"><label class="f">Nome</label><input class="inp" id="b2cn" maxlength="22" placeholder="es. Oro Mercato"><label class="f">Tipo</label><select class="inp" id="b2cd"><option value="cred">Credito</option><option value="deb">Debito</option><option value="pre">Prepagata</option><option value="biz">Aziendale (imprese)</option></select><label class="f">Circuito</label><select class="inp" id="b2ck">${cs.map(c => `<option value="${c.g}">${esc(c.n)}</option>`).join('')}${nl ? `<option value="int">${esc(nmI)} (interno)</option>` : ''}</select><label class="f">Livello</label><select class="inp" id="b2ct2">${Object.keys(M.BK_TIER).map(k => `<option value="${k}">${M.BK_TIER[k][0]} (reddito ${F.big(M.BK_TIER[k][1])}, plafond ${F.big(M.BK_TIER[k][2])}, canone ${M.BK_TIER[k][3]} €)</option>`).join('')}</select>${rgbHtml('b2c', '#2f6fd6')}<div class="row" style="margin-top:8px"><div class="sp"><label class="f">Reddito minimo €</label><input class="inp num" id="b2cm" inputmode="decimal" placeholder="standard"></div><div class="sp"><label class="f">Plafond massimo €</label><input class="inp num" id="b2cp" inputmode="decimal" placeholder="standard"></div></div>${bandSel('b2c')}<div class="row"><div class="sp"><label class="f">Plafond minimo €</label><input class="inp num" id="b2cpm" inputmode="decimal" placeholder="fisso = massimo"></div></div><div class="row"><div class="sp"><label class="f">Canone annuo €</label><input class="inp num" id="b2cf" inputmode="decimal" placeholder="standard"></div><div class="sp"><label class="f">Ricarica % (prepagata)</label><input class="inp num" id="b2cr" inputmode="decimal" placeholder="0,5"></div></div><div class="row"><div class="sp"><label class="f">Commissione estero %</label><input class="inp num" id="b2cx" inputmode="decimal" placeholder="1,5"></div><div class="sp"><label class="f">Cashback %</label><input class="inp num" id="b2cb" inputmode="decimal" placeholder="0"></div></div>${benHtml('b2c', {})}<div class="note">Il reddito minimo filtra i clienti veri della banca: ognuno ha un reddito. Un minimo basso porta più clienti ma più perdite, soprattutto con plafond alto rispetto al reddito. Le commissioni di scambio sono fissate dal mercato (0,2% debito e prepagata, 0,3% credito).</div><div id="m"></div><button class="btn ac blk" style="margin-top:10px" data-b2="cnew||">Lancia la carta</button></div>`;
   } else if (ui.b2tab === 'cnt') {
@@ -11954,6 +12134,7 @@ function mnAct(t) {
   if (k === 'shi') { fin(G.shIssue(a, val('sh-n'), b), 'Azioni emesse'); return; }
   if (k === 'dlo') { fin(G.delistOwn(a), 'Titolo ritirato dalla Borsa'); return; }
   if (k === 'fxb' || k === 'fxs') { const cu = +(document.getElementById('fx-cu') || {}).value, x = val('fx-x'); const r = k === 'fxb' ? G.fxBuy(cu, x) : G.fxSell(cu, x / G.w.fxL[cu]); fin(r, k === 'fxb' ? 'Valuta acquistata' : 'Valuta venduta'); refresh(true); return; }
+  if (k === 'fxc') { const fr = (document.getElementById('fx-from') || {}).value, to = (document.getElementById('fx-to') || {}).value; fin(G.fxCross(fr, to, val('fx-xc')), 'Cambio eseguito'); refresh(true); return; }
   if (k === 'peers') { openPeers(+a); return; }
   if (k === 'peersort' || k === 'peerflt') { const P = ui.peers = ui.peers || {}; if (k === 'peersort') P.sort = a; else P[a] = !P[a]; const bx = document.getElementById('peers-b'); if (bx) bx.innerHTML = peersBody(ui.peerG); return; }
   if (k === 'cohed') { fin(G.coHedge(a, +b === 1), 'Copertura aggiornata'); return; }
@@ -12049,7 +12230,9 @@ function fxHtml() {
   const p = G.p, w = G.w, own = p.fxc || {}, ks = Object.keys(own); let h = `<h3>Conto in valute</h3><div class="card">`;
   if (!ks.length) h += `<div class="note" style="margin:0 0 6px">Cambia euro in altre valute al cambio di mercato (spread 0,3%). Guadagni o perdi con il cambio e incassi gli interessi della banca centrale di quella valuta.</div>`;
   for (const k of ks) { const u = own[k], v = u * w.fxL[+k], b = (p.fxb || {})[k] || 0; h += `<div class="row" style="padding:3px 0"><span class="sp">${esc(M.CUR[+k].n)}<small> · ${F.n0(u)} ${M.CUR[+k].k}</small></span><b>${eur(v)}</b><span class="${v >= b ? 'up' : 'dn'}" style="margin-left:6px">${v >= b ? '+' : '−'}${eur(Math.abs(v - b))}</span></div>`; }
-  h += `<label class="f">Valuta</label><select class="inp" id="fx-cu">${M.CUR.map((c, i) => `<option value="${i}">${esc(c.k)} — ${esc(c.n)} (1 ${esc(c.k)} = ${F.px(w.fxL[i])} €)</option>`).join('')}</select><label class="f">Importo in euro (per vendere: quanti euro vale la parte da vendere)</label><input class="inp num" id="fx-x" inputmode="numeric" data-money="1" placeholder="es. 10.000"><div id="m"></div><div class="row" style="gap:8px;margin-top:8px">${mnB('fxb', 'Compra valuta', '', '')}${mnB('fxs', 'Vendi valuta', '', '', 'ghost')}</div></div>`; return h;
+  h += `<label class="f">Valuta</label><select class="inp" id="fx-cu">${M.CUR.map((c, i) => `<option value="${i}">${esc(c.k)} — ${esc(c.n)} (1 ${esc(c.k)} = ${F.px(w.fxL[i])} €)</option>`).join('')}</select><label class="f">Importo in euro (per vendere: quanti euro vale la parte da vendere)</label><input class="inp num" id="fx-x" inputmode="numeric" data-money="1" placeholder="es. 10.000"><div id="m"></div><div class="row" style="gap:8px;margin-top:8px">${mnB('fxb', 'Compra valuta', '', '')}${mnB('fxs', 'Vendi valuta', '', '', 'ghost')}</div></div>`;
+  { const fo = ks.map(k => `<option value="${k}">${esc(M.CUR[+k].k)} (${eur(G.fxVal(+k))})</option>`).join(''); h += `<h3>Cambia tra valute</h3><div class="card"><div class="note" style="margin:0 0 6px">L'euro è la tua valuta di conto: comprare euro significa riportare i saldi esteri in liquidità. Puoi anche passare direttamente da una valuta all'altra (spread 0,3% a passaggio).</div><div class="row" style="gap:6px"><select class="inp" id="fx-from" style="flex:1;min-width:0"><option value="eur">EUR — Euro (${eur(p.cash)})</option>${fo}</select><select class="inp" id="fx-to" style="flex:1;min-width:0"><option value="eur">EUR — Euro</option>${M.CUR.map((c, i) => `<option value="${i}">${esc(c.k)} — ${esc(c.n)}</option>`).join('')}</select></div><input class="inp num" id="fx-xc" inputmode="numeric" data-money="1" placeholder="importo in euro, es. 5.000" style="margin-top:6px"><div id="m"></div>${mnB('fxc', 'Cambia', '', '')}</div>`; }
+  return h;
 }
 function coCurHtml(e) {
   const cu = e.cur === undefined || e.cur === null ? '' : e.cur; let h = `<h3>Valuta di bilancio</h3><div class="card"><select class="inp" id="co-cu"><option value="">Euro (€)</option>${M.CUR.map((c, i) => `<option value="${i}"${String(cu) === String(i) ? ' selected' : ''}>${esc(c.k)} — ${esc(c.n)}</option>`).join('')}</select>`;
@@ -12662,6 +12845,8 @@ function handle(t) {
   if (d.resid !== undefined) { openResidence(); return; }
   if (d.scr !== undefined) { openScreener(); return; }
   if (d.nf) { const [k, v] = d.nf.split(':'); ui.nf = ui.nf || { ex: -1, f: 'all', imp: 2 }; ui.nf[k] = k === 'imp' ? +v : v; renderMain(true); return; }
+  if (d.eurmon !== undefined) { ui.cls = 'e'; ui.mfs = ui.mfs || {}; const MFe = ui.mfs.e || (ui.mfs.e = { sort: 'star', dir: 0, f1: '', f2: '', sub: 'corpb' }); MFe.f1 = 'Monetario'; ui.page = 1; ui.q = ''; refresh(true); return; }
+  if (d.eurfx !== undefined) { const tb = document.querySelector('nav.tabs [data-tab=imp]'); if (tb) tb.click(); return; }
   if (d.cls) { ui.cls = d.cls; ui.page = 1; ui.q = ''; refresh(true); return; } if (d.more !== undefined) { ui.page++; refresh(true); return; }
   if (d.fin) { ui.fin = d.fin; refresh(true); return; }
   if (d.copt) { const r = G.closeOpt(+d.copt); toast(r.ok ? 'Posizione chiusa' : r.msg, !r.ok); refresh(true); return; }
