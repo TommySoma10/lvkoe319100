@@ -287,7 +287,7 @@ M.CM = [
   { n: 'Cacao', tk: 'CACAO', u: 'tonn.', p: 5200, vol: 2.4, b: 0, gl: .8, grp: 2 },
   { n: 'Zucchero', tk: 'ZUCCHERO', u: 'tonn.', p: 520, vol: 1.6, b: .05, gl: .9, grp: 2 }
 ];
-M.VER = 'v3.16';
+M.VER = 'v3.18.2';
 M.CT = [
   { cur: 'EUR', n: 'Italia', bn: 'BTP', tkc: 'BTP', off: .15, base: 1.30, vol: 1.0, tn: [2, 5, 10, 30] },
   { cur: 'EUR', n: 'Germania', bn: 'Bund', tkc: 'BUN', off: -.25, base: 0, vol: .5, tn: [2, 5, 10, 30] },
@@ -1208,7 +1208,8 @@ W.buildWeights = function (rule) {
   if (rule.cash) return { mem: [], w: [], cashW: 1 };
   if (rule.gids) { const mem = [], ws = []; rule.gids.forEach((g, k) => { if (this.A[g] && !(this.fundMap[g] && (this.fundMap[g].closed || this.fundMap[g].owner === 'player'))) { mem.push(g); ws.push(rule.gw ? rule.gw[k] : 1); } }); const t = ws.reduce((q, x) => q + x, 0); return mem.length && t > 0 ? { mem, w: ws.map(x => x / t), cashW: 0 } : { mem: [], w: [], cashW: 1 }; }
   if (rule.cls === 'b') {
-    const mem = this.bonds.filter(b => (rule.corp ? (b.corp >= 0 && !!b.hy === !!rule.hy) : b.corp < 0) && (!rule.ct || rule.ct.includes(b.ct)) && (!rule.tn || rule.tn.includes(M.tnB(b.T))) && (!rule.rat || rule.rat.includes(b.rat0)) && (!rule.sc || !rule.corp || rule.sc.includes(this.sec[b.corp]))).map(b => b.gid);
+    let mem = this.bonds.filter(b => (rule.corp ? (b.corp >= 0 && !!b.hy === !!rule.hy) : b.corp < 0) && (!rule.ct || rule.ct.includes(b.ct)) && (!rule.tn || rule.tn.includes(M.tnB(b.T))) && (!rule.rat || rule.rat.includes(b.rat0)) && (!rule.sc || !rule.corp || rule.sc.includes(this.sec[b.corp]))).map(b => b.gid);
+    if (rule.nb && mem.length > rule.nb) { const k = rule.nb, sel = []; for (let j = 0; j < k; j++) sel.push(mem[Math.floor((j + .5) * mem.length / k)]); mem = sel; } /* quantità scelta dal giocatore: titoli distribuiti in modo uniforme tra paesi e scadenze */
     if (!mem.length && rule.userBlk) return { mem: [], w: [], cashW: 1 };
     return { mem, w: mem.map(() => 1 / mem.length), cashW: 0 };
   }
@@ -1257,10 +1258,12 @@ W.fltPred = function (r) {
   return i => { if (rg && !rg.has(this.reg_[i])) return false; if (sc && !sc.has(this.sec[i])) return false; if (sb && !sb.has(this.sub[i])) return false; if (ex && !ex.has(this.exch[i])) return false; if (ct && !ct.has((M.EXCH[this.exch[i]] || {}).ct)) return false; return true; };
 };
 W.fltCount = function (r) { const P = this.fltPred(r); let n = 0; for (let i = 0; i < M.NS; i++) if (this.alive[i] && M.cls(i) === 's' && P(i)) n++; return n; };
+M.fundNav0 = (seed, gid) => { const u = M.hu(seed + 4040, gid, 1); const v = Math.exp(Math.log(6) + u * (Math.log(480) - Math.log(6))); return +(v < 20 ? v.toFixed(2) : v < 100 ? v.toFixed(1) : Math.round(v)); };
 W.mkFund = function (gid, o) {
   const b = o.memo ? this.bwMemo(o.rule) : this.buildWeights(o.rule);
   const f = { gid, kind: o.kind, name: o.name, tk: o.tk, ter: o.ter, alpha: o.alpha || 0, noise: o.noise || 0, rule: o.rule, mem: b.mem.slice(), w: Float64Array.from(b.w), cashW: b.cashW || 0, born: this.day, stars: 3, owner: o.owner || 'sys', desc: o.desc || '', rbOff: o.rbOff || 0, style: o.style || '' };
-  this.PX[gid] = 100; this.TI[gid] = 100;
+  const nav0 = this.ext >= 40 && f.owner === 'sys' ? M.fundNav0(this.seed, gid) : 100; /* dai mondi ext 40 ogni fondo/ETF di sistema parte da una quota diversa */
+  this.PX[gid] = nav0; this.TI[gid] = nav0;
   this.A[gid] = { gid, cls: M.cls(gid), name: o.name, tk: o.tk, fund: true };
   this.funds.push(f); this.fundMap[gid] = f; if (!this.gids.includes(gid)) this.gids.push(gid);
   return f;
@@ -2280,7 +2283,7 @@ WP10.mktMake = function (r, R, used, launch) {
   const f = this.mkAdd(z, d, used); f.born = this.day; R.nl++; if (launch) this.fundVer++; return f;
 };
 WP10.mktLaunch = function (d) {
-  const r = new M.Rng(((this.seed ^ 0x3F1B5D27) + d * 7919) | 0), L = this.iss, used = this._tku || (this._tku = new Set(this.funds.map(f => f.tk))), n = 3 + r.i(5);
+  const r = new M.Rng(((this.seed ^ 0x3F1B5D27) + d * 7919) | 0), L = this.iss, used = this._tku || (this._tku = new Set(this.funds.filter(f => f.owner !== 'player').map(f => f.tk))), n = 3 + r.i(5);
   for (let q = 0; q < n; q++) { let s = 0; const w = L.map(R => FS(this, R.t) ? TW[R.t] * (.6 + .8 * (M.hu(this.seed + 7171, R.id, d >> 6))) * (1 + .4 * (R.sk || .5)) : 0); for (const x of w) s += x; let u = r.u() * s, pk = 0; for (let i = 0; i < w.length; i++) { u -= w[i]; if (u <= 0) { pk = i; break; } } const R = L[pk];
     if (r.c(.18) && FS(this, R.t).length > R.spec.length) { const rest = FS(this, R.t).filter(x => !R.spec.includes(x)); if (rest.length) R.spec.push(rest[r.i(rest.length)]); }
     let f = null; for (let t = 0; t < 4 && !f; t++) f = this.mktMake(r, R, used, 1); if (f && r.c(.5)) this.addNews(R.n + ' lancia ' + f.name + ' (' + M.PROD[f.prod].toLowerCase() + ', costo ' + f.ter.toFixed(2).replace('.', ',') + '%)', 'mid', f.gid); }
@@ -2618,7 +2621,7 @@ WM.macroStep = function (d, out) {
     else if (k === 'reg') { if (this.reg !== s[2]) { this.reg = s[2]; this.regSince = d;  } }
     else if (k === 'vf') this.vfBias = s[2];
     else if (k === 'hit' || k === 'hitc') {
-      const L = []; if (k === 'hit') { for (let g = 0; g < M.NS; g++) if (this.alive[g] && this.sec[g] === s[2]) L.push(g); } else { for (let g = M.RANGE.X[0]; g < M.RANGE.X[1]; g++) if (this.A[g]) L.push(g); }
+      const L = []; if (k === 'hit') { for (let g = 0; g < M.NS; g++) if (this.alive[g] && this.sec[g] === s[2]) L.push(g); } else { for (let g = M.RANGE.X[0]; g < M.RANGE.X[0] + 20; g++) if (this.A[g]) L.push(g); /* solo le 20 cripto di sistema: le cripto del giocatore stanno oltre */ }
       const n = Math.min(L.length, k === 'hit' ? s[4] : s[3]); for (let i = 0; i < n; i++) { const j = i + r.i(L.length - i), t = L[j]; L[j] = L[i]; L[i] = t; const g = L[i], pc = (k === 'hit' ? s[3] : s[2]) * (.6 + .8 * r.u()); this.JUMP[g] += pc; this.addNews((k === 'hit' ? s[5] : s[4]).replace('{n}', this.A[g].name) + ' (' + M.f.pct(pc, 0) + ')', pc < 0 ? 'dn' : 'up', g); }
     }
   }
@@ -2825,7 +2828,7 @@ M.taxOf = function (c) { return M.TAXC[c] || [.2, .2, .2, .25]; };
 
 M.Game = function (st, noSetup) {
   this.st = Object.assign({ seed: 1, level: 1, role: 'trader', years: 3, tax: true, maxLev: 3, name: 'Tu', scen: '' }, st);
-  if (this.st.ext === undefined && !noSetup) this.st.ext = 39;
+  if (this.st.ext === undefined && !noSetup) this.st.ext = 40;
   if (this.st.res === undefined) this.st.res = 'Italia'; this.applyTax();
   this.w = new M.World(this.st.seed, this.st.level, this.st.scen, this.st.ext, this.st.sz); M.refV = .25; M.refV64 = .2;
   this.w.mev = this.st.mev === undefined ? 1 : this.st.mev;
@@ -3351,6 +3354,7 @@ GP.createFund = function (spec) { // spec: kind, name, tk, ter, perf, seed, rule
   const name = (spec.name || '').trim(); const tk = (spec.tk || '').trim().toUpperCase();
   if (name.length < 3) return { ok: false, msg: 'Scegli un nome (almeno 3 caratteri)' }; if (name.length > 70) return { ok: false, msg: 'Il nome può avere al massimo 70 caratteri' }; if (!/^[A-Z0-9.\-_&$#@!+*%^=~]{3,8}$/.test(tk)) return { ok: false, msg: 'La sigla deve avere 3-8 caratteri: lettere, numeri e . - _ & $ # @ ! + * % ^ = ~' };
   if (this.tkTaken(tk)) return { ok: false, msg: 'Ticker già in uso' };
+  const nav0 = spec.nav0 === undefined || spec.nav0 === null || spec.nav0 === '' ? 100 : +spec.nav0; if (!(nav0 >= 1 && nav0 <= 10000)) return { ok: false, msg: 'Il valore iniziale della quota deve essere tra 1 € e 10.000 €' };
   const seed = spec.seed || 0; if (seed < 100000) return { ok: false, msg: 'Capitale iniziale minimo: 100.000 €' }; if (a.cash - seed < 40000) return { ok: false, msg: 'La società deve mantenere almeno 40.000 € di cassa' };
   const gid = this.allocGid(M.RANGE.U[0], M.RANGE.U[1]); if (gid < 0) return { ok: false, msg: 'Nessuno slot libero' };
   if (spec.wmanual && !spec.wmanual.length) return { ok: false, msg: 'Aggiungi almeno un titolo al portafoglio' }; if (spec.wmanual) { const bad = spec.wmanual.find(x => !this.w.A[x.g] || (this.w.fundMap[x.g] && (this.w.fundMap[x.g].owner === 'player' || this.w.fundMap[x.g].closed))); if (bad) return { ok: false, msg: 'Un titolo scelto non è disponibile' }; }
@@ -3361,7 +3365,7 @@ GP.createFund = function (spec) { // spec: kind, name, tk, ter, perf, seed, rule
   if (spec.blk) f.blk = JSON.parse(JSON.stringify(spec.blk));
   if (spec.riskT !== undefined && spec.riskT !== null) f.riskT = spec.riskT; f.perf = spec.kind === 'm' && !(this.st.ext >= 21 && (spec.prod === 'gs' || spec.prod === 'fp')) ? M.clamp(spec.perf || 0, 0, .25) : 0; f.alpha = 0; f.closed = false; f.prod = spec.kind === 'e' ? 'etf' : ((this.st.ext >= 23 ? ['fc', 'ul', 'gs', 'fp', 'hdg', 'peq'] : ['fc', 'ul', 'gs', 'fp']).includes(spec.prod) ? spec.prod : 'fc'); f.ent = f.prod === 'ul' || f.prod === 'gs' ? 'ass' : f.prod === 'fp' ? 'prev' : 'sgr';
   w.extra.push({ gid, step(wd) { const ff = wd.fundMap[gid]; if (!ff || ff.closed) return; wd.stepFund(ff); if (!ff.manual && wd.day > ff.born && (wd.day - ff.born) % 63 === 0) wd.rebalance(ff); } });
-  a.cash -= seed; a.funds.push(gid); a.fd[gid] = { aum: seed, seedU: seed / 100, hwm: 100, flows: 0, fees: 0, perfFees: 0, mk: 0, born: w.day };
+  w.PX[gid] = nav0; w.TI[gid] = nav0; a.cash -= seed; a.funds.push(gid); a.fd[gid] = { aum: seed, seedU: seed / nav0, hwm: nav0, pk: nav0, flows: 0, fees: 0, perfFees: 0, mk: 0, born: w.day };
   this.amStaffPenalty(); this.say('Lanciato ' + (spec.kind === 'e' ? 'l\'ETF ' : 'il fondo ') + name + ' (' + tk + ') con ' + M.f.eur(seed), 'up'); return { ok: true, gid };
 };
 GP.amStaffPenalty = function () { const a = this.p.am, n = a.funds.length, pen = Math.max(0, n - 2 * a.staff); for (const g of a.funds) { const f = this.w.fundMap[g]; if (f) f.alpha = f.kind === 'm' ? -pen * 1.0 : 0; } };
@@ -3497,12 +3501,18 @@ GP.benchmark = function () { return this.w.PX[this.w.E_WORLD] / 100 - 1; };
 const rd = (x, n) => { const k = Math.pow(10, n || 4); return Math.round(x * k) / k; };
 GP.serialize = function () {
   const w = this.w, p = this.p; const uf = [];
-  const saveSeries = g => { const s = w.series(g, M.L); const t0 = w.day - s.v.length + 1; return { s: t0, v: s.v.map(x => rd(x, 5)) }; };
+  const saveSeries = g => { const s = w.series(g, M.L); const t0 = w.day - s.v.length + 1; return { s: t0, v: s.v.map(x => x ? +x.toPrecision(8) : 0) }; /* cifre significative: i valori piccoli (quota da 1 €, cripto a prezzo minuscolo) non si perdono */ };
   for (const f of w.funds) if (f.owner === 'player') uf.push({ gid: f.gid, kind: f.kind, name: f.name, tk: f.tk, ter: f.ter, rule: f.rule, desc: f.desc, mem: f.mem, w: Array.from(f.w, x => rd(x, 6)), cashW: rd(f.cashW, 6), born: f.born, stars: f.stars, perf: f.perf || 0, manual: !!f.manual, alpha: f.alpha, closed: !!f.closed, riskT: f.riskT, repl: f.repl, tix: f.tix, cp: f.cp, cpHit: f.cpHit, cpLoss: f.cpLoss, cpSt: f.cpSt, orph: f.orph || 0, orphFirm: f.orphFirm, prod: f.prod, ent: f.ent, blk: f.blk, sm: f.sm, gfl: f.gfl, gar: f.gar, ser: saveSeries(f.gid) });
   const lst = p.companies.filter(c => c.listed).concat((p.hold || []).filter(h => h.listed)).map(c => ({ gid: c.gid, tk: w.A[c.gid].tk, ser: saveSeries(c.gid) }));
   const pc = JSON.parse(JSON.stringify(p, (k, v) => (k === 'm' ? undefined : v)));
   if (pc.bank) { delete pc.bank.eq; }
-  return JSON.stringify({ v: 15, st: this.st, day: w.day, p: pc, uf, lst, rs: this.rng.s, over: this.over, log: this.log.slice(0, 60) });
+  return JSON.stringify({ v: 15, st: this.st, day: w.day, p: pc, uf, lst, rs: this.rng.s, xo: w.extra.filter(e => e.gid !== undefined).map(e => e.gid), over: this.over, log: this.log.slice(0, 60) });
+};
+/* rimette i passi giornalieri di fondi, società e cripto del giocatore nell'ordine in cui erano stati creati (conta se un fondo ne contiene un altro) */
+GP.xoFix = function (xo) {
+  if (!xo || !xo.length) return; const ex = this.w.extra, pos = new Map(); xo.forEach((g, i) => { if (!pos.has(g)) pos.set(g, []); pos.get(g).push(i); });
+  const idx = [], cnt = new Map(), kv = []; ex.forEach((e, i) => { if (e.gid !== undefined && pos.has(e.gid)) { const q = pos.get(e.gid), c = cnt.get(e.gid) || 0; cnt.set(e.gid, c + 1); idx.push(i); kv.push({ e, k: q[Math.min(c, q.length - 1)] }); } });
+  kv.sort((a, b) => a.k - b.k); idx.forEach((i, j) => { ex[i] = kv[j].e; });
 };
 M.Game.loadBegin = function (json) {
   const o = typeof json === 'string' ? JSON.parse(json) : json; if (o.v !== 14 && o.v !== 15) throw new Error('salvataggio di una versione precedente');
@@ -3525,6 +3535,7 @@ M.Game.loadFinish = function (c) {
   for (const l of o.lst) { const c = G.p.companies.find(x => x.gid === l.gid) || (G.p.hold || []).find(x => x.gid === l.gid); if (c) { G.regListed(c, l.tk, 1); restoreSeries(l.gid, l.ser); } }
   if (G.p.bank) { const b = G.p.bank; b.eq = function () { return this.cash + this.mort + this.corp + this.cons + this.secs - this.dep; }; }
   for (const c of G.p.companies) G.refreshCompany(c);
+  G.xoFix(o.xo);
   return G;
 };
 M.Game.load = function (json, onProgress) { const c = M.Game.loadBegin(json); for (let d = 0; d < c.o.day; d++) { c.w.step(); M.applyWmods(c.w, c.wm); } return M.Game.loadFinish(c); };
@@ -4294,7 +4305,7 @@ GP.lenderOf = function (id) { return this.lenders().find(x => x.id === id) || nu
 GP.loanList = function () { return this.p.loans = this.p.loans || []; };
 GP.loanDebt = function () { const L = this.p.loans; if (!L || !L.length) return 0; let s = 0; for (const x of L) s += x.bal; return s; };
 GP.loanAssets = function () { return this.equity() + this.loanDebt(); };
-GP.loanSec = function () { let s = 0; for (const g in this.p.pos) { const v = this.p.pos[g].q * this.px(+g); if (v > 0) s += v; } return s; };
+GP.loanSec = function () { let s = 0; for (const g in this.p.pos) { if (this.tokOf && this.tokOf(+g)) continue; /* le cripto create dal giocatore non valgono come garanzia */ const v = this.p.pos[g].q * this.px(+g); if (v > 0) s += v; } return s; };
 GP.cscore = function () { return this.p.cs === undefined ? 720 : this.p.cs; };
 GP.csAdd = function (x) { this.p.cs = Math.max(300, Math.min(850, this.cscore() + x)); };
 GP.bkrLock = function () { const p = this.p; return p.bkr !== undefined && this.w.day < p.bkr + 504 ? p.bkr + 504 - this.w.day : 0; };
@@ -8007,7 +8018,7 @@ GP.amBoard = function () {
   M.INST_TH = [{ t: 'reg', v: 3 }, { t: 'reg', v: 4 }, { t: 'reg', v: 1 }, { t: 'reg', v: 2 }, { t: 'sec', v: 0 }, { t: 'sec', v: 2 }, { t: 'sec', v: 6 }];
   M.INST_PLAT = { ban: ['mix', 'flx', 'bond', 'eq', 'mon', 'gld'], ass: ['bond', 'mix', 'flx', 'mon'] };
   M.instThN = th => th ? (th.t === 'reg' ? M.REG[th.v].n : M.SECT[th.v].n) : '';
-  M.instCatTxt = o => M.INST_CAT[o.cat || o.cls] + (o.req && o.req.sub ? ' ' + o.req.sub.toLowerCase().replace(/^(bilanciato|flessibile) ?/, '') : '') + (o.th ? ' · ' + M.instThN(o.th) : '');
+  M.instCatTxt = o => M.INST_CAT[o.cat || o.cls] + (o.req && o.req.sub ? ' ' + o.req.sub.toLowerCase().replace(/^(bilanciato|flessibile) ?/, '') : '') + (o.req && o.req.eq ? ' (azioni dal ' + M.f.n0(o.req.eq[0] * 100) + '% al ' + M.f.n0(o.req.eq[1] * 100) + '%, il resto in obbligazioni e liquidità)' : '') + (o.th ? ' · ' + M.instThN(o.th) : ''); /* la quota azionaria richiesta compare subito nel titolo della richiesta */
 
   GP.instOn = function () { return this.w.ext >= 21 && !!this.p.am && !this.p.am.emp; };
   GP.instS = function () { const a = this.p.am; if (!a.inst) a.inst = { ms: [], of: [], pl: [], id: 0, lost: 0, hist: [] }; return a.inst; };
@@ -9125,6 +9136,204 @@ M.Game.prototype.sriW = function (g) { const v = this.sri(g); return v ? ' · ri
   };
 })();
 
+/* ============ Mercato Vivo — criptovalute personali (ext 40) ============
+   Due prodotti che il giocatore può lanciare e che compaiono nella lista cripto come le altre:
+   • TOKEN: un pool di liquidità (formula x·y=k) fissa il prezzo; acquisti e vendite spostano il prezzo con slippage vero.
+     Il mercato esterno aggiunge rendimenti giornalieri (beta sulle cripto, hype, qualità, rischio hack).
+     Ritirare la liquidità o vendere in massa le proprie monete è un "rug pull": multa e blocco dei lanci.
+   • STABLECOIN agganciata a 1 €: l'emittente tiene una riserva; se la riserva è parziale e il mercato va in panico
+     c'è la corsa ai rimborsi e può perdere l'aggancio.
+   Tutto è deterministico: il rumore usa funzioni hash (mai l'rng del mondo), così il replay dei salvataggi resta identico. */
+(function () {
+  const K0 = 20; // i posti 0-19 sono le cripto di sistema (gli intervalli M.RANGE cambiano con la dimensione del mondo: si leggono sempre al momento dell'uso)
+  const MAXT = 5;
+  M.TOK_DEV = [{ n: 'Essenziale', cost: 20000, q: .3 }, { n: 'Solido', cost: 90000, q: .55 }, { n: 'Eccellente', cost: 300000, q: .8 }];
+  M.TOK_AUD = 15000; M.TOK_LEGAL = 12000; M.STB_LEGAL = 35000; M.TOK_MAX = MAXT;
+  GP.tokOn = function () { return this.w.ext >= 40 && !(this.w.sc && this.w.sc.noCrypto); };
+  GP.tokList = function () { return this.p.tokens || (this.p.tokens = []); };
+  GP.tokOf = function (g) { const L = this.p.tokens; if (!L) return null; for (const t of L) if (t.gid === g) return t; return null; };
+  /* le monete proprie si valutano per quanto il pool le pagherebbe davvero (non al prezzo di listino): niente patrimonio di carta */
+  GP.tokHair = function () { let h = 0; for (const t of this.p.tokens || []) { if (t.kind !== 'tok' || t.dead) continue; const x = this.p.pos[t.gid]; if (!x || x.q <= 0) continue; h += Math.max(0, x.q * this.px(t.gid) - t.R * x.q / (t.T + x.q)); } return h; };
+  /* valore a listino delle monete di un proprio token tenute in portafoglio: fuori da patrimonio netto, esposizione e garanzie
+     (il loro unico valore reale è il denaro nel pool, contato una sola volta in tokNW) */
+  GP.tokHeld = function () { let h = 0; for (const t of this.p.tokens || []) { if (t.kind !== 'tok') continue; const x = this.p.pos[t.gid]; if (x && x.q > 0) h += x.q * this.px(t.gid); } return h; };
+  const eqz = GP.equity; GP.equity = function () { return eqz.call(this) - this.tokHeld(); };
+  const grz = GP.gross; GP.gross = function () { return grz.call(this) - this.tokHeld(); };
+  GP.tokNW = function () { let s = 0; for (const t of this.p.tokens || []) { if (t.kind === 'tok') s += t.dead ? 0 : t.R; else s += t.res - t.U; } return s; };
+  const nwp = GP.nwParts; GP.nwParts = function () { const r = nwp.call(this), x = this.tokNW(); if (x) { r.tk = x; r.total += x; } return r; };
+  const slot = w => { const X0 = M.RANGE.X[0], XN = M.RANGE.X[1]; for (let g = X0 + K0; g < XN; g++) if (!w.A[g]) return g; return -1; };
+  /* registra il prodotto nel mondo (alla creazione e dopo un caricamento) */
+  GP.tokReg = function (t) {
+    const w = this.w, g = t.gid, k = g - M.RANGE.X[0], G = this;
+    const p0 = t.kind === 'tok' ? t.R / t.T : t.pst;
+    w.A[g] = { gid: g, cls: 'x', name: t.name, tk: t.tk, tier: 3, own: 1, tok: t.kind };
+    w.xTier[k] = 3; w.xP0[k] = t.p0 || p0; w.xCap0[k] = Math.max(.01, (t.p0 || p0) * (t.kind === 'tok' ? t.S : (t.U || 1)) / 1e6); w.xCap[k] = w.xCap0[k];
+    w.PX[g] = p0; w.TI[g] = p0; w.TR[g] = 0; if (!w.gids.includes(g)) w.gids.push(g);
+    w.extra.push({ gid: g, step() { const tt = G.tokOf(g); if (tt) G.tokStep(tt); } });
+  };
+  /* ---------- lancio ---------- */
+  GP.tokCreate = function (s) {
+    const p = this.p, w = this.w, d = w.day;
+    if (!this.tokOn()) return { ok: false, msg: 'Le criptovalute personali non sono disponibili in questa partita' };
+    if (p.tokBan && p.tokBan > d) return { ok: false, msg: 'Dopo il sospetto di truffa non puoi lanciare nuove cripto per ancora ' + Math.ceil((p.tokBan - d) / 21) + ' mesi' };
+    const L = this.tokList(); if (L.filter(t => !t.dead && !t.collapsed).length >= MAXT) return { ok: false, msg: 'Massimo ' + MAXT + ' cripto attive' };
+    const name = (s.name || '').trim(), tk = (s.tk || '').trim().toUpperCase();
+    if (name.length < 3 || name.length > 40) return { ok: false, msg: 'Il nome deve avere da 3 a 40 caratteri' };
+    if (!/^[A-Z0-9]{3,6}$/.test(tk)) return { ok: false, msg: 'La sigla deve avere 3-6 caratteri (lettere e numeri)' };
+    if (this.tkTaken(tk)) return { ok: false, msg: 'Sigla già in uso' };
+    const g = slot(w); if (g < 0) return { ok: false, msg: 'Nessuno slot libero' };
+    const mk = Math.max(0, +s.mkt || 0);
+    let t, cost, msg = '';
+    if (s.kind === 'stb') {
+      const res0 = +s.res0 || 0, rho = M.clamp(+s.rho || 1, .2, 1);
+      if (res0 < 100000) return { ok: false, msg: 'Riserva iniziale minima: 100.000 €' };
+      cost = M.STB_LEGAL + mk + res0;
+      if (p.cash < cost) return { ok: false, msg: 'Servono ' + M.f.eur(cost) + ' (licenza ' + M.f.eur(M.STB_LEGAL) + ', marketing, riserva iniziale)' };
+      p.cash -= cost;
+      t = { id: (p.tokId = (p.tokId || 0) + 1), gid: g, kind: 'stb', name, tk, born: d, U: res0, res: res0, rho, H: Math.min(.9, mk / 150000), pst: 1, trust: .5, mkt: mk, paused: false, Upk: res0, fees: 0, interest: 0, p0: 1 };
+      p.pos[g] = { q: res0, c: 1 };
+    } else {
+      const S = Math.round(+s.S), p0 = +s.p0, R0 = +s.liq, sale = M.clamp(+s.sale || 0, 0, .6), dev = M.clamp(Math.round(+s.dev), 0, 2), aud = !!s.aud;
+      if (!(S >= 1e5 && S <= 1e13)) return { ok: false, msg: 'Le monete totali devono essere tra 100.000 e 10.000 miliardi' };
+      if (!(p0 > 0)) return { ok: false, msg: 'Prezzo iniziale non valido' };
+      if (!(R0 >= 20000)) return { ok: false, msg: 'Liquidità iniziale minima: 20.000 €' };
+      const T0 = R0 / p0, plan = Math.round(S * sale);
+      if (T0 + plan > S * .95) return { ok: false, msg: 'Pool e offerta pubblica superano il 95% delle monete: riduci la liquidità o la quota venduta' };
+      cost = M.TOK_DEV[dev].cost + (aud ? M.TOK_AUD : 0) + M.TOK_LEGAL + mk + R0;
+      if (p.cash < cost) return { ok: false, msg: 'Servono ' + M.f.eur(cost) + ' (sviluppo, legale, marketing' + (aud ? ', audit' : '') + ' e liquidità)' };
+      const Q = M.clamp(M.TOK_DEV[dev].q + .3 * (M.hu(w.seed + 515, g, d) - .5), .05, .95);
+      const demand = 20000 + Math.min(.5 * mk, 1200 * Math.sqrt(mk)) + Q * 200000 * (dev === 2 ? 1.4 : 1); // quanto il pubblico è disposto a comprare nell'offerta iniziale
+      const soldU = Math.min(plan, Math.floor(demand / p0)), raised = soldU * p0 * .97; // 3% alla piattaforma di offerta
+      p.cash -= cost; p.cash += raised;
+      t = { id: (p.tokId = (p.tokId || 0) + 1), gid: g, kind: 'tok', name, tk, born: d, S, R: R0, Rpk: R0, T: T0, p0, Q, aud, H: Math.min(.9, mk / Math.max(60000, R0)) + (plan > 0 && soldU >= plan ? .15 : 0), mkt: mk, sold: [], rugTo: 0, ico: { plan, sold: soldU, raised }, dead: false };
+      const keep = S - T0 - soldU; p.pos[g] = { q: keep, c: 0 }; /* le monete tenute dall'emittente non hanno costo d'acquisto: ogni vendita è plusvalenza */
+      msg = plan === 0 ? '' : soldU < plan ? ' Offerta pubblica: venduto il ' + M.f.pc(soldU / plan, 0) + ' di quanto previsto (' + M.f.eur(raised) + ').' : ' Offerta pubblica esaurita: incassati ' + M.f.eur(raised) + '.';
+    }
+    this.tokList().push(t); this.tokReg(t); this.dirty = true;
+    this.say('Lanciata la cripto ' + name + ' (' + tk + ').' + msg, 'up');
+    return { ok: true, gid: g, t };
+  };
+  /* ---------- dinamica giornaliera ---------- */
+  GP.tokStep = function (t) {
+    const w = this.w, d = w.day, g = t.gid, p = this.p, seed = w.seed;
+    const z = M.hn(seed ^ 0x70C, g, d), u = M.hu(seed ^ 0x70D, g, d), u2 = M.hu(seed ^ 0x70E, g, d);
+    if (t.kind === 'tok') {
+      if (t.dead) return;
+      const mkt = w.cache('tokmk', () => { let s = 0; for (let k = 11; k < 20; k++) s += w.TR[M.RANGE.X[0] + k]; return s / 9; });
+      t.H = Math.max(0, t.H * .965);
+      if (u < .006 + .02 * t.Q * (1 + t.H)) { t.H = Math.min(1.5, t.H + .35 + .5 * u2); if (t.H > .8 && u2 > .6) this.say(t.name + ': la cripto spopola sui social, volumi in forte crescita', 'up'); }
+      const sg = .035 + .03 * (1 - t.Q); let r = 1.5 * mkt + sg * z + .5 * sg * sg * .5 + .005 * (t.H - .3) - .0003 + .0014 * t.Q;
+      const hk = t.aud ? .0003 : .0012; if (u2 > 1 - hk) { r -= .35; t.H = 0; this.say(t.name + ': attacco hacker, l\'ecosistema perde fiducia' + (t.aud ? ' (l\'audit ha limitato i danni)' : ''), 'dn'); }
+      if (t.rugTo > d) r -= .02;
+      r = M.clamp(r, -.6, .8); const s = Math.sqrt(1 + r); t.R *= s; t.T /= s; this.tokSync(t, r);
+      if (w.PX[g] < t.p0 * 1e-4) { t.dead = true; this.say(t.name + ' è praticamente azzerata: il mercato ha smesso di scambiarla', 'dn'); }
+      return;
+    }
+    // stablecoin
+    if (t.collapsed) { w.TR[g] = 0; return; }
+    const stress = [0, .2, 1, .3][w.reg] || 0, cov = t.U > 0 ? t.res / t.U : 1;
+    t.H = Math.max(0, t.H * .97); t.trust = M.clamp(t.trust + (cov >= .98 ? .002 : cov < .9 ? -.01 : -.002) - (t.pst < .99 ? .02 : 0), .05, 1);
+    const y = Math.max(0, w.cashRet || 0); t.res *= 1 + y; t.interest += t.res * y;
+    const mint = t.paused ? 0 : (t.U * (.0007 + .003 * t.H) + 8000 * (1 + 3 * t.H)) * t.trust;
+    const panic = Math.pow(Math.max(0, .95 - cov), 1.5) * .5 + Math.max(0, .98 - t.pst) * 3;
+    let red = t.U * (.0006 + .004 * stress + panic) * (1 + .2 * z * z / 4);
+    if (red > t.U) red = t.U;
+    const fee = mint * .001; t.fees += fee; p.cash += fee;
+    t.U += mint; t.res += t.rho * mint; p.cash += (1 - t.rho) * mint; t.Upk = Math.max(t.Upk, t.U);
+    const owed = Math.max(0, t.U - t.res); /* quanto l'emittente deve ancora ai possessori oltre la riserva */
+    const pay = Math.min(red, t.res); t.res -= pay; t.U -= red;
+    if (pay < red * .999) { // la riserva non basta: crollo
+      const fine = .02 * t.Upk; t.collapsed = d; t.U = 0; t.res = 0; t.pst = Math.max(.05, pay / Math.max(1, red)); p.cash -= fine + owed; p.tokBan = d + 504;
+      this.say(t.name + ' ha perso l\'aggancio: le riserve non bastano per i rimborsi. Multa ' + M.f.eur(fine) + ', rimborso del buco di riserva a tuo carico (' + M.f.eur(owed) + ') e stop ai nuovi lanci per 2 anni', 'dn');
+    } else {
+      const ex = t.res - (t.rho * t.U + .02 * t.U); if (ex > 0) { t.res -= ex; p.cash += ex; } // gli interessi oltre la riserva target diventano utile
+      const tgt = cov >= .97 ? 1 : cov >= .9 ? 1 - (.97 - cov) * .3 : Math.max(.25, cov + .06); t.pst += .25 * (tgt - t.pst) + .0006 * z; t.pst = M.clamp(t.pst, .05, 1.03);
+      if (t.pst < .97 && !t.warned) { t.warned = 1; this.say(t.name + ': l\'aggancio a 1 € vacilla (' + M.f.px(t.pst) + '), cresce la corsa ai rimborsi', 'dn'); } if (t.pst > .995) t.warned = 0;
+    }
+    const old = w.PX[g]; w.PX[g] = t.pst; w.TR[g] = t.pst / old - 1; w.TI[g] = t.pst;
+  };
+  GP.tokSync = function (t, r) { const w = this.w, g = t.gid; if (t.kind === 'tok' && !(t.R < (t.Rpk || 0))) t.Rpk = t.R; w.PX[g] = t.R / t.T; w.TR[g] = r || 0; w.TI[g] *= 1 + (r || 0); };
+  /* ---------- scambi con il pool ---------- */
+  const q0 = GP.quote;
+  GP.quote = function (g, qty) {
+    const t = this.tokOf(g); if (!t || t.kind !== 'tok') return q0.call(this, g, qty);
+    const P = this.px(g), R = t.R, T = t.T; let val;
+    if (qty > 0) val = qty >= T * .9 ? 1e18 : R * qty / (T - qty); else val = R * -qty / (T - qty);
+    const pe = val / Math.abs(qty), fee = val > 0 && val < 1e17 ? val * this.commOf(g) : 0;
+    return { P, pe, val, fee, half: 0, imp: Math.abs(pe / P - 1) };
+  };
+  const sp0 = GP.spreadOf; GP.spreadOf = function (g) { const t = this.tokOf(g); return t ? (t.kind === 'stb' ? .0004 : 0) : sp0.call(this, g); };
+  const ad0 = GP.advOf0; GP.advOf0 = function (g) { const t = this.tokOf(g); return t ? (t.kind === 'stb' ? Math.max(2e5, t.U * .5) : Math.max(1e3, t.R * .25)) : ad0.call(this, g); };
+  const cs0 = GP.canShort; GP.canShort = function (g) { return this.tokOf(g) ? false : cs0.call(this, g); };
+  const or0 = GP.order;
+  GP.order = function (g, qty, quiet) {
+    const t = this.tokOf(g);
+    if (qty > 0 && !t && this.p.tokens && this.p.tokens.length && this.tokHair() > 1e5) { const q = this.quote(g, qty); if (this.p.cash - q.val - q.fee < 0) return { ok: false, msg: 'Finché hai monete tue in portafoglio non puoi comprare a leva: servono contanti' }; }
+    const r = or0.call(this, g, qty, quiet); if (!t || !r || !r.ok || t.kind !== 'tok') return r;
+    const d = this.w.day;
+    if (qty > 0) { t.R += r.val; t.T -= qty; } else { t.R -= r.val; t.T += -qty; t.sold.push({ d, u: -qty, v: r.val }); this.tokRugCheck(t); }
+    this.tokSync(t, 0); return r;
+  };
+  /* vendite massicce delle proprie monete o ritiro della liquidità: truffa (rug pull) */
+  GP.tokRugCheck = function (t) {
+    const d = this.w.day; t.sold = t.sold.filter(x => d - x.d <= 30); const u = t.sold.reduce((s, x) => s + x.u, 0), v = t.sold.reduce((s, x) => s + x.v, 0);
+    /* conta la cassa estratta dal pool in 30 giorni (ritiri a rate e vendite) rispetto al massimo raggiunto dal pool, oltre alla quota di monete vendute */
+    if (t.rugTo < d && (this.tokExtracted(t) > .35 || u > .15 * t.S)) this.tokFlag(t, v);
+  };
+  GP.tokExtracted = function (t) { const v = t.sold.reduce((s, x) => s + x.v, 0); return v / Math.max(1, t.Rpk || 0, t.R + v); };
+  GP.tokFlag = function (t, v) {
+    const p = this.p, d = this.w.day; t.rugTo = d + 40; t.H = 0; t.flag = d; const fine = Math.max(10000, .1 * v); p.cash -= fine; p.tokBan = d + 504;
+    this.say(t.name + ': sospetta truffa, l\'emittente ha venduto o ritirato troppo. Multa ' + M.f.eur(fine) + ', fiducia azzerata e nessun nuovo lancio per 2 anni', 'dn');
+  };
+  /* ---------- azioni del proprietario ---------- */
+  const byId = (G, id) => G.tokList().find(x => x.id === id);
+  GP.tokMarketing = function (id, eur) {
+    const t = byId(this, id); if (!t || t.dead || t.collapsed) return { ok: false, msg: 'Cripto non disponibile' }; eur = +eur;
+    if (!(eur >= 10000)) return { ok: false, msg: 'Budget minimo: 10.000 €' }; if (this.p.cash < eur) return { ok: false, msg: 'Liquidità insufficiente' };
+    const base = t.kind === 'tok' ? Math.max(60000, t.R) : 150000; /* l'effetto si misura sulla profondità reale del pool */
+    this.p.cash -= eur; t.mkt += eur; t.H = Math.min(1.5, t.H + Math.min(.8, eur / base)); this.dirty = true;
+    this.say('Campagna di marketing per ' + t.name + ': ' + M.f.eur(eur), 'mid'); return { ok: true };
+  };
+  GP.tokLiqAdd = function (id, eur) {
+    const t = byId(this, id), p = this.p; if (!t || t.kind !== 'tok' || t.dead) return { ok: false, msg: 'Cripto non disponibile' }; eur = +eur;
+    const P = this.px(t.gid), u = eur / P, pos = p.pos[t.gid]; if (!(eur >= 5000)) return { ok: false, msg: 'Minimo 5.000 €' }; if (p.cash < eur) return { ok: false, msg: 'Liquidità insufficiente' }; if (!pos || pos.q < u) return { ok: false, msg: 'Ti servono ' + M.f.q(u) + ' monete da affiancare ai soldi' };
+    p.cash -= eur; pos.q -= u; if (pos.q < 1e-9) delete p.pos[t.gid]; t.R += eur; t.T += u; this.tokSync(t, 0); this.dirty = true; return { ok: true };
+  };
+  GP.tokLiqRemove = function (id, frac) {
+    const t = byId(this, id), p = this.p; if (!t || t.kind !== 'tok' || t.dead) return { ok: false, msg: 'Cripto non disponibile' }; frac = M.clamp(+frac, .05, .95);
+    const cash = t.R * frac, u = t.T * frac; t.R -= cash; t.T -= u; p.cash += cash; const pos = p.pos[t.gid] || (p.pos[t.gid] = { q: 0, c: this.px(t.gid) }); pos.q += u; this.tokSync(t, 0);
+    const d = this.w.day; t.sold.push({ d, u: u * .6, v: cash }); if (t.rugTo < d) this.tokRugCheck(t);
+    this.dirty = true; return { ok: true, cash, units: u };
+  };
+  GP.stbRho = function (id, rho) {
+    const t = byId(this, id), p = this.p; if (!t || t.kind !== 'stb' || t.collapsed) return { ok: false, msg: 'Stablecoin non disponibile' }; rho = M.clamp(+rho, .2, 1);
+    if (rho > t.rho) { const need = Math.max(0, rho * t.U - t.res); if (p.cash < need) return { ok: false, msg: 'Per portare la riserva al ' + M.f.pc(rho, 0) + ' servono ' + M.f.eur(need) }; p.cash -= need; t.res += need; }
+    t.rho = rho; this.dirty = true; return { ok: true };
+  };
+  GP.stbReserve = function (id, eur) {
+    const t = byId(this, id), p = this.p; if (!t || t.kind !== 'stb' || t.collapsed) return { ok: false, msg: 'Stablecoin non disponibile' }; eur = +eur;
+    if (eur > 0) { if (p.cash < eur) return { ok: false, msg: 'Liquidità insufficiente' }; p.cash -= eur; t.res += eur; } else { const x = Math.min(-eur, t.res - t.U); if (x <= 0) return { ok: false, msg: 'Puoi prelevare solo la parte di riserva oltre il 100% delle monete in circolazione' }; t.res -= x; p.cash += x; }
+    this.dirty = true; return { ok: true };
+  };
+  GP.stbPause = function (id) { const t = byId(this, id); if (!t || t.kind !== 'stb') return { ok: false }; t.paused = !t.paused; this.dirty = true; return { ok: true }; };
+  /* ---------- salvataggio: le serie dei prezzi si ripristinano dopo il replay ---------- */
+  const ser0 = GP.serialize;
+  GP.serialize = function () {
+    const s = ser0.call(this); const L = this.p.tokens; if (!L || !L.length) return s; const o = JSON.parse(s), w = this.w;
+    o.tks = L.map(t => { const x = w.series(t.gid, M.L), t0 = w.day - x.v.length + 1; return { gid: t.gid, s: t0, v: x.v.map(y => y ? +y.toPrecision(8) : 0) }; }); return JSON.stringify(o);
+  };
+  const lf0 = M.Game.loadFinish;
+  M.Game.loadFinish = function (c) {
+    const G = lf0.call(this, c), w = G.w, L = G.p.tokens; if (!L || !L.length) return G;
+    for (const t of L) {
+      G.tokReg(t); const sr = (c.o.tks || []).find(x => x.gid === t.gid);
+      if (sr) { for (let i = 0; i < sr.v.length; i++) w.H[t.gid * M.L + ((sr.s + i) % M.L)] = sr.v[i]; }
+      const px = t.kind === 'tok' ? t.R / t.T : t.pst; w.PX[t.gid] = px; w.TI[t.gid] = px;
+    }
+    G.xoFix(c.o.xo);
+    return G;
+  };
+})();
 /* ============ Mercato Vivo — gestione aziendale più profonda: fornitori e turni, vista per sede, valore dell'AD, espansione ragionata ============ */
 (function () {
   const GP = M.Game.prototype;
@@ -9350,6 +9559,7 @@ function viewMarket() {
 
   if ((ui.cls === 'e' || ui.cls === 'm') && G.p.am && G.p.am.funds && G.p.am.funds.length) { const kd = ui.cls === 'e' ? 'e' : 'm', mine = G.p.am.funds.filter(g => { const f = w.fundMap[g]; return f && !f.closed && f.kind === kd && ids.includes(g); }); if (mine.length) { const ms = new Set(mine); ids = mine.concat(ids.filter(g => !ms.has(g))); } }
   const tot = ids.length, lim = ui.page * 50; const shown = ids.slice(0, lim);
+  if (ui.cls === 'x' && typeof cryptoBar === 'function') h += cryptoBar();
   h += (ui.cls === 'y' ? `<div class="note">Comprare una valuta significa tenerla: guadagni se si rafforza sull'euro e perdi se si indebolisce. Le azioni, le obbligazioni, le materie prime e le cripto estere risentono dello stesso cambio. Il dollaro e il franco di solito salgono nei crolli, le valute emergenti scendono.</div><div class="card"><div class="row"><span class="sp"><b>Euro (EUR)</b><small class="mut"> · valuta di conto</small></span><b class="num">${eur(G.p.cash)}</b></div><div class="note" style="margin:4px 0 6px">L'euro è la valuta in cui tieni la liquidità: compri euro cambiando i saldi esteri, e lo investi in ETF e fondi monetari in euro.</div><div class="row" style="gap:6px"><button class="btn ghost sm" data-eurmon>ETF monetari in euro</button><button class="btn ghost sm" data-eurfx>Cambia valute</button></div></div>` : '') + `<div class="note">${tot} ${tot === 1 ? 'strumento' : 'strumenti'}</div><div class="card list" style="padding:4px 12px">` + (shown.length ? shown.map(g => assetRow(g, ui.cls === 's' ? stockMetric(g, ui.sort) : (catRow[g] ? catMetric(catRow[g], mx.sort, ui.cls) : undefined))).join('') : '<div class="note" style="padding:14px 0">Nessun risultato. ' + (ui.cls === 'w' ? 'Aggiungi titoli ai preferiti con la stella nella scheda.' : mcat && (mx.f1 || mx.f2 || mx.f3 || mx.f4) ? (mx.f3 && mx.f3 !== 'acc' && !G.w.funds.some(f => f.dist) ? 'Questa partita è stata creata con una versione vecchia e non ha strumenti a distribuzione: iniziane una nuova per averli. ' : '') + 'Prova ad allentare un filtro o premi «Azzera i filtri».' : '') + '</div>') + '</div>';
   if (tot > lim) h += `<button class="btn ghost blk" data-more>Mostra altri (${tot - lim})</button>`;
   return h;
@@ -9383,6 +9593,7 @@ function openAsset(g) {
     else if (c === 'p') { const co = G.p.companies.find(x => x.gid === g); h += kv('Capitaliz.', F.big(G.capOfListed(g) * 1e6)) + kv('Tua quota', co ? F.pc((pos ? pos.q : 0) / co.sharesTot, 0) : '-') + kv('1 mese', F.pct(w.ret(g, 21), 1)); }
     else if (fn) h += kv('Commissione', F.n2(fn.ter) + '%') + kv('Rating', stars(fn.stars)) + kv('1 anno', F.pct(w.ret(g, 252), 1)) + kv('Tipo', (fn.kind === 'e' ? 'ETF indicizzato' : 'Gestito') + (fn.dist ? ' · a distribuzione' : ' · ad accumulazione')) + kv('Titoli', fn.mem.length) + kv('Min/Max 1A', F.px(lo) + '–' + F.px(hi));
     h += '</div>';
+    if (a.own && typeof tokAssetRow === 'function') h += tokAssetRow(g);
     if (fn && (c === 'e' || c === 'm') && typeof amIssuerRow === 'function') h += amIssuerRow(g);
     if (fn && (c === 'e' || c === 'm' || c === 'u') && fn.kind !== 'i') {
       if (fn.dist && M.Res) { const R = M.Res, y = R.yieldOf(w, g), np = R.nextPay(w, g); h += `<div class="card" style="margin:8px 0"><b>💶 Distribuzione ${esc(R.FREQ[fn.dist] || '')}</b><div class="note" style="margin:4px 0 0">Reddito annuo stimato <b>${F.pc(y, 1)}</b>${np ? ' · prossimo stacco tra circa <b>' + np + '</b> giorni' : ''}. ${fn.lastDay ? 'Ultimo stacco: <b>' + F.px(fn.lastDiv) + '</b> per quota (' + M.fmtDate(w.dates[fn.lastDay]).slice(0, 6) + ').' : 'Nessuno stacco finora.'} Quando stacca, il prezzo scende dello stesso importo e la cifra va in cassa al netto delle tasse${pos ? ' (a te: circa <b>' + F.eur(pos.q * (fn.lastDiv || 0)) + '</b> lordi ogni stacco recente)' : ''}.</div></div>`; }
@@ -9467,7 +9678,7 @@ function openAsset(g) {
 }
 
 /* ============ Mercato Vivo — interfaccia (parte B: portafoglio, imprese, finanza, sfida, menu, avvio) ============ */
-function pnum(s) { s = String(s).trim().replace(/\s|€/g, ''); if (/^\d{1,3}(\.\d{3})+(,\d+)?$/.test(s)) s = s.replace(/\./g, '').replace(',', '.'); else s = s.replace(',', '.'); const x = parseFloat(s); return x > 0 ? x : 0; }
+function pnum(s) { s = String(s).trim().replace(/\s|€/g, ''); if (/^0\.\d+$/.test(s)) { /* "0.005": il punto è decimale (un gruppo di migliaia non inizia per 0) */ } else if (/^\d{1,3}(\.\d{3})+(,\d+)?$/.test(s)) s = s.replace(/\./g, '').replace(',', '.'); else s = s.replace(',', '.'); const x = parseFloat(s); return x > 0 ? x : 0; }
 const kvh = (k, v, c) => `<div class="kv"><small>${k}</small><b class="num ${c || ''}">${v}</b></div>`;
 const stp = (id, label, val, dn, up) => `<div class="row" style="padding:5px 0"><span class="sp">${label}</span><div class="step"><button data-st="${id}" data-d="-1">−</button><b class="num">${val}</b><button data-st="${id}" data-d="1">+</button></div></div>`;
 const post = [];
@@ -9616,7 +9827,7 @@ const STR = [
   { k: 'mom', n: 'Momentum', d: 'I vincitori degli ultimi mesi', r: S => ({ u: 'all', n: S.n, by: 'mom', wt: S.wt }) },
   { k: 'vol', n: 'Bassa volatilità', d: 'Titoli meno oscillanti', r: S => ({ u: 'all', n: S.n, by: 'vol', wt: S.wt }) },
   { k: 'small', n: 'Piccole società', d: 'Small cap', r: S => ({ u: 'all', n: S.n, by: 'small', wt: S.wt }) },
-  { k: 'bond', n: 'Titoli di Stato', d: 'Obbligazioni governative per paese e scadenza', r: S => ({ cls: 'b', ct: S.cts, tn: S.tns }) },
+  { k: 'bond', n: 'Titoli di Stato', d: 'Obbligazioni governative per paese e scadenza', r: S => { const o = { cls: 'b', ct: S.cts, tn: S.tns }; if (S.nb) o.nb = S.nb; return o; } },
   { k: 'cig', n: 'Obbligazioni societarie', d: 'Bond di grandi aziende solide (investment grade)', r: S => ({ cls: 'b', corp: 1, hy: 0 }) },
   { k: 'chy', n: 'High yield', d: 'Bond di aziende fragili: cedole alte, rischio default', r: S => ({ cls: 'b', corp: 1, hy: 1 }) },
   { k: 'bmx', n: 'Obbligazionario globale', d: '70% Stato (Europa e Stati Uniti), 30% societarie', r: S => ({ mix: [{ w: .7, rule: { cls: 'b', ct: [0, 1, 2, 3, 4], tn: [5, 10] } }, { w: .3, rule: { cls: 'b', corp: 1, hy: 0 } }] }) },
@@ -9654,7 +9865,7 @@ function openFundWizard() {
       if (S.kind === 'e') { h += `<label class="f">Tipo di replica</label>` + [['F', 'Fisica completa', 'Compra tutti i ' + (T.rule.n || '') + ' titoli dell\'indice: tracking error minimo, ma costi di gestione più alti. Si aggiorna da solo ogni trimestre.'], ['C', 'Fisica a campione', 'Compra solo i titoli maggiori (circa il 40%): costa meno, ma si discosta di più dall\'indice.'], ['S', 'Sintetica (swap)', 'Non compra i titoli: un contratto con una banca ti dà il rendimento dell\'indice. Costa poco e segue bene, ma se la banca fallisce perdi il 15-40%.']].map(([k, n, dd]) => `<button class="opt ${S.rep === k ? 'on' : ''}" data-rep="${k}" style="padding:9px 12px;margin-bottom:6px"><b>${n}</b><small>${dd}</small></button>`).join('');
         if (S.rep === 'S') h += `<label class="f">Banca controparte dello swap</label><select class="inp" id="fcp">${bks.map(i => `<option value="${i}"${S.cp === i ? ' selected' : ''}>${esc(w.A[i].name)}</option>`).join('')}</select>`; }
       else h += `<div class="note">Il fondo attivo parte con tutti i titoli dell\'indice; poi puoi modificarlo quando vuoi.</div>`; }
-    if (STR[S.strat].k === 'bond') h += `<label class="f">Paesi</label><div class="chips" style="flex-wrap:wrap;overflow:visible">${M.CT.slice(0, G ? G.w.nct : M.NCT0).map((c, i) => `<button class="chip ${S.cts.includes(i) ? 'on' : ''}" data-ct="${i}">${c.n}</button>`).join('')}</div><label class="f">Vita residua</label><div class="chips">${[1, 2, 5, 10, 30].map(t => `<button class="chip ${S.tns.includes(t) ? 'on' : ''}" data-tn="${t}">${{ 1: 'Bills <1A', 2: 'fino a 3', 5: '3–7', 10: '7–17', 30: 'oltre 17' }[t]}</button>`).join('')}</div>`;
+    if (STR[S.strat].k === 'bond') h += `<label class="f">Paesi</label><div class="chips" style="flex-wrap:wrap;overflow:visible">${M.CT.slice(0, G ? G.w.nct : M.NCT0).map((c, i) => `<button class="chip ${S.cts.includes(i) ? 'on' : ''}" data-ct="${i}">${c.n}</button>`).join('')}</div><label class="f">Vita residua</label><div class="chips">${[1, 2, 5, 10, 30].map(t => `<button class="chip ${S.tns.includes(t) ? 'on' : ''}" data-tn="${t}">${{ 1: 'Bills <1A', 2: 'fino a 3', 5: '3–7', 10: '7–17', 30: 'oltre 17' }[t]}</button>`).join('')}</div>` + (() => { const tot = G.w.buildWeights({ cls: 'b', ct: S.cts, tn: S.tns }).mem.length; if (tot < 2) return '<div class="note">Con questi filtri c\'è una sola obbligazione disponibile.</div>'; const v = Math.min(S.nb || tot, tot); return `<label class="f">Numero di obbligazioni: ${v >= tot ? 'tutte (' + tot + ')' : v + ' su ' + tot}</label><input type="range" id="fnb" min="1" max="${tot}" step="1" value="${v}"><div class="note">Se ne scegli meno di quelle disponibili, il fondo ne prende un campione distribuito tra paesi e scadenze, a pesi uguali.</div>`; })();
     if (nd.n) h += `<label class="f">Numero di titoli: ${S.n}</label><input type="range" id="fnn" min="5" max="150" step="5" value="${S.n}">`;
     if (nd.wt) h += `<label class="f">Pesi</label><div class="seg"><button data-wt="cap" class="${S.wt === 'cap' ? 'on' : ''}">Per capitaliz.</button><button data-wt="sqrt" class="${S.wt === 'sqrt' ? 'on' : ''}">Radice</button><button data-wt="eq" class="${S.wt === 'eq' ? 'on' : ''}">Uguali</button></div>`;
     if (STR[S.strat].k === 'blk') h += blkHtml(S);
@@ -9665,17 +9876,17 @@ function openFundWizard() {
     const tmin = G.terMin(S.kind, S.kind === 'e' ? 'etf' : S.prod, STR[S.strat].k === 'idx' && S.kind === 'e' ? S.rep : ''); if (S.ter < tmin) S.ter = tmin;
     h += `<label class="f">Commissione annua (TER): ${F.n2(S.ter)}% <small class="mut">(minimo ${F.n2(tmin)}%)</small></label><input type="range" id="fter" min="${tmin}" max="2.5" step="0.01" value="${S.ter}"><div class="note">Costi obbligatori a carico tuo: circa ${eur(S.kind === 'e' ? 15000 : ({ ul: 40000, gs: 30000, fp: 30000 }[S.prod] || 22000))} l'anno per depositario, revisione e amministrazione${S.kind === 'e' ? ', più la licenza dell\'indice (0,015% del patrimonio)' : ''}. ${S.ter < .3 ? 'Molto competitiva: attira tanta raccolta ma ricavi per euro più bassi.' : S.ter > 1.2 ? 'Cara: pochi investitori la sceglieranno se il rating è basso.' : 'In linea con il mercato.'}</div>`;
     if (S.kind === 'm' && G.st.ext >= 21 && (S.prod === 'gs' || S.prod === 'fp')) h += `<div class="note">${S.prod === 'fp' ? 'I fondi pensione non applicano commissioni di performance. I contributi arrivano con regolarità (TFR, lavoratore, datore) e i riscatti sono rari: la raccolta è stabile ma lenta da conquistare. Prestazione tassata dal 15% al 9%, contributi deducibili fino a 5.164 € l\'anno.' : 'Le gestioni separate non applicano commissioni di performance. Il rendimento arriva lentamente e c\'è un minimo garantito: se il portafoglio rende meno del costo, la differenza la paghi tu.'}</div>`; else if (S.kind === 'm') h += `${S.prod === 'hdg' && G.st.ext >= 23 ? '<div class="note">Hedge fund: pochi clienti professionali con ticket alti, raccolta lenta. I riscatti sono mensili e nelle crisi vengono limitati. La commissione di performance (fino al 25%) si paga solo sopra il massimo storico.</div>' : ''}${S.prod === 'peq' && G.st.ext >= 23 ? '<div class="note">Private equity: fondo chiuso con clienti istituzionali e capitale bloccato. Raccolta molto lenta e riscatti quasi nulli. Il valore è aggiornato ogni trimestre e quindi oscilla poco; nei primi anni i costi pesano.</div>' : ''}${S.prod === 'ul' && G.st.ext >= 21 ? '<div class="note">Polizza: trattieni circa il 2,5% di caricamento sui nuovi premi; i riscatti sono meno frequenti dei fondi comuni.'+(G.st.ext >= 23 ? ' C\'è la garanzia in caso di morte: quando il fondo scende sotto i massimi ne paghi una parte. Chi riscatta nei primi anni versa una penale che incassi tu.' : '')+'</div>' : ''}<label class="f">Commissione di performance: ${F.pc(S.perf, 0)}</label><input type="range" id="fpf" min="0" max="25" step="5" value="${S.perf * 100}">`;
-    h += `<label class="f">Capitale iniziale che metti tu (cassa società ${eur(a.cash)})</label><input class="inp num" id="fsd" inputmode="decimal" value="${S.seed}"><div id="m"></div><button class="btn ac blk" style="margin-top:12px" id="go">Lancia sul mercato</button>`;
+    h += `<label class="f">Capitale iniziale che metti tu (cassa società ${eur(a.cash)})</label><input class="inp num" id="fsd" inputmode="decimal" value="${S.seed}"><label class="f">Valore iniziale della quota (€)</label><input class="inp num" id="fnav" inputmode="decimal" value="${S.nav0 === undefined ? 100 : S.nav0}"><div class="note">Quanto vale una quota il giorno del lancio (da 1 a 10.000 €). Non cambia i rendimenti: serve solo a far sembrare il prodotto come vuoi. Un valore basso (10 €) rende più facile comprare poche quote; uno alto (1.000 €) dà l'aria di un prodotto storico.</div><div id="m"></div><button class="btn ac blk" style="margin-top:12px" id="go">Lancia sul mercato</button>`;
     return h;
   }, { wide: true, after: sh => {
     const bind = (id, fn, ev) => { const e = $('#' + id, sh.body); if (e) e.addEventListener(ev || 'input', () => fn(e)); };
     bind('fn', e => S.name = e.value); bind('ft', e => { S.tk = e.value.toUpperCase().replace(/[^A-Z0-9.\-_&$#@!+*%^=~]/g, ''); e.value = S.tk; }); bind('fsd', e => S.seed = pnum(e.value));
     bind('fsec', e => { S.sec = +e.value; sh.render(); }, 'change'); bind('fidx', e => { S.ixg = +e.value; sh.render(); }, 'change'); bind('fcp', e => { S.cp = +e.value; }, 'change'); bind('freg', e => { S.reg = +e.value; sh.render(); }, 'change'); bind('fexc', e => { S.exc = +e.value; sh.render(); }, 'change');
-    bind('fnn', e => { S.n = +e.value; sh.render(); }, 'change'); bind('frk', e => { S.risk = +e.value; sh.render(); }, 'change'); bind('fter', e => { S.ter = +e.value; }, 'input'); bind('fter', e => { S.ter = +e.value; sh.render(); }, 'change'); bind('fpf', e => { S.perf = +e.value / 100; }, 'input'); bind('fpf', e => { S.perf = +e.value / 100; sh.render(); }, 'change');
+    bind('fnn', e => { S.n = +e.value; sh.render(); }, 'change'); bind('fnb', e => { const mx = +e.max; S.nb = +e.value >= mx ? 0 : +e.value; sh.render(); }, 'change'); bind('frk', e => { S.risk = +e.value; sh.render(); }, 'change'); bind('fter', e => { S.ter = +e.value; }, 'input'); bind('fter', e => { S.ter = +e.value; sh.render(); }, 'change'); bind('fpf', e => { S.perf = +e.value / 100; }, 'input'); bind('fpf', e => { S.perf = +e.value / 100; sh.render(); }, 'change');
     wBind(sh, () => wCtx(S, 'man', 'mcash')); if (STR[S.strat].k === 'blk') blkBind(sh, S);
   } });
   const sh = topSheet(); sh.onAct = t => {
-    const d = t.dataset; const keep = () => { const n = $('#fn', sh.body), k = $('#ft', sh.body), s = $('#fsd', sh.body); if (n) S.name = n.value; if (k) S.tk = k.value; if (s) S.seed = pnum(s.value); };
+    const d = t.dataset; const keep = () => { const n = $('#fn', sh.body), k = $('#ft', sh.body), s = $('#fsd', sh.body), nv = $('#fnav', sh.body); if (n) S.name = n.value; if (k) S.tk = k.value; if (s) S.seed = pnum(s.value); if (nv) S.nav0 = pnum(nv.value); };
     if (d.flt) { keep(); const [f, v0] = d.flt.split(':'), v = f === 'ct' ? v0 : +v0; S.fl = S.fl || { rg: [], ct: [], ex: [], sc: [], sb: [] }; const L = S.fl[f], k = L.indexOf(v); if (k >= 0) L.splice(k, 1); else L.push(v); if (f === 'sc') S.fl.sb = []; sh.render(); return true; }
     if (blkAct(S, d, keep, sh)) return true;
     if (d.rep) { keep(); S.rep = d.rep; sh.render(); return true; }
@@ -9689,7 +9900,7 @@ function openFundWizard() {
     if (d.tn) { keep(); const i = +d.tn, j = S.tns.indexOf(i); if (j >= 0) S.tns.splice(j, 1); else S.tns.push(i); sh.render(); return true; }
     if (t.id === 'go' && STR[S.strat].k === 'man') { keep(); const tot = S.man.reduce((q, x) => q + x.w, 0) + S.mcash; if (!S.man.length) { $('#m', sh.body).innerHTML = '<div class="msg">Aggiungi almeno un titolo</div>'; return true; } if (Math.abs(tot - 1) > .02) { $('#m', sh.body).innerHTML = `<div class="msg">I pesi devono sommare al 100% (ora ${F.pc(tot, 0)})</div>`; return true; } const r = G.createFund({ kind: S.kind, name: S.name, tk: S.tk, ter: S.ter, perf: S.perf, seed: S.seed, rule: { cash: true }, desc: 'Portafoglio scelto a mano dal gestore', prod: S.kind === 'e' ? 'etf' : S.prod, wmanual: S.man.filter(x => x.w > 0).map(x => ({ g: x.g, w: x.w })), cashW: S.mcash, riskT: S.riskDecl }); if (!r.ok) { $('#m', sh.body).innerHTML = `<div class="msg">${esc(r.msg)}</div>`; return true; } sh.close(); toast('Prodotto lanciato'); refresh(true); return true; }
     if (t.id === 'go' && STR[S.strat].k === 'blk') { keep(); const er = blkCheck(S); if (er) { $('#m', sh.body).innerHTML = `<div class="msg">${er}</div>`; return true; } }
-    if (t.id === 'go') { keep(); const rl = rule(); if (rl.u === 'flt' && G.w.fltCount(rl) < 5) { $('#m', sh.body).innerHTML = '<div class="msg">I filtri scelti lasciano meno di 5 titoli: allargali</div>'; return true; } if (rl.cls === 'b' && !rl.corp && (!S.cts.length || !S.tns.length)) { $('#m', sh.body).innerHTML = '<div class="msg">Scegli almeno un paese e una scadenza</div>'; return true; } const pp = S.prof ? profPv() : null, r = G.createFund(Object.assign({ kind: S.kind, name: S.name, tk: S.tk, ter: S.ter, perf: S.perf, seed: S.seed, rule: rl, blk: STR[S.strat].k === 'blk' ? S.blk : undefined, repl: STR[S.strat].k === 'idx' && S.kind === 'e' ? S.rep : '', tix: STR[S.strat].k === 'idx' ? S.ixg : undefined, cp: S.cp, desc: STR[S.strat].d + (pp ? ' · pesi iniziali: profilo ' + PROF.find(x => x[0] === S.prof)[1] : ''), prod: S.kind === 'e' ? 'etf' : S.prod }, pp ? { wmanual: pp.mem.map((g, i) => ({ g, w: pp.w[i] })).filter(x => x.w > 0), cashW: pp.cashW } : {}, S.prof ? { riskT: G.pfRisk(pp.mem.map((g, i) => ({ g, w: pp.w[i] }))) } : {})); if (!r.ok) { $('#m', sh.body).innerHTML = `<div class="msg">${esc(r.msg)}</div>`; return true; } toast('Prodotto lanciato!'); sh.close(); refresh(true); openFund(r.gid); return true; }
+    if (t.id === 'go') { keep(); const rl = rule(); if (rl.u === 'flt' && G.w.fltCount(rl) < 5) { $('#m', sh.body).innerHTML = '<div class="msg">I filtri scelti lasciano meno di 5 titoli: allargali</div>'; return true; } if (rl.cls === 'b' && !rl.corp && (!S.cts.length || !S.tns.length)) { $('#m', sh.body).innerHTML = '<div class="msg">Scegli almeno un paese e una scadenza</div>'; return true; } const pp = S.prof ? profPv() : null, r = G.createFund(Object.assign({ kind: S.kind, name: S.name, tk: S.tk, ter: S.ter, perf: S.perf, seed: S.seed, rule: rl, nav0: S.nav0, blk: STR[S.strat].k === 'blk' ? S.blk : undefined, repl: STR[S.strat].k === 'idx' && S.kind === 'e' ? S.rep : '', tix: STR[S.strat].k === 'idx' ? S.ixg : undefined, cp: S.cp, desc: STR[S.strat].d + (pp ? ' · pesi iniziali: profilo ' + PROF.find(x => x[0] === S.prof)[1] : ''), prod: S.kind === 'e' ? 'etf' : S.prod }, pp ? { wmanual: pp.mem.map((g, i) => ({ g, w: pp.w[i] })).filter(x => x.w > 0), cashW: pp.cashW } : {}, S.prof ? { riskT: G.pfRisk(pp.mem.map((g, i) => ({ g, w: pp.w[i] }))) } : {})); if (!r.ok) { $('#m', sh.body).innerHTML = `<div class="msg">${esc(r.msg)}</div>`; return true; } toast('Prodotto lanciato!'); sh.close(); refresh(true); openFund(r.gid); return true; }
     return false;
   };
 }
@@ -11632,7 +11843,7 @@ function ceo2Html(c) {
    titoli di Stato per paese e scadenza, societarie, high yield, materie prime, cripto, indice). Il computer può proporre la composizione. */
 const BLK_K = [['eq', 'Azioni'], ['bond', 'Titoli di Stato'], ['cig', 'Obbligazioni societarie'], ['chy', 'High yield'], ['cmd', 'Materie prime'], ['cry', 'Cripto'], ['prd', 'ETF, fondi e fondi pensione (a scelta)'], ['idx', 'Indice replicato']];
 const BLK_BY = [['cap', 'Le più grandi'], ['div', 'Alti dividendi'], ['val', 'Value'], ['gro', 'Crescita'], ['mom', 'Momentum'], ['vol', 'Bassa volatilità'], ['small', 'Piccole società']];
-const blkMk = (k, w, o) => Object.assign({ k, w, n: 30, by: 'cap', wt: 'cap', fl: { rg: [], ct: [], ex: [], sc: [], sb: [] }, cts: [0, 1, 2, 3], tns: [5, 10], ixg: 0, xg: [], inv: 0, cm: [], pi: [], cct: [], ctn: [], rt: [], scb: [], xe: [] }, o || {});
+const blkMk = (k, w, o) => Object.assign({ k, w, n: 30, by: 'cap', wt: 'cap', fl: { rg: [], ct: [], ex: [], sc: [], sb: [] }, cts: [0, 1, 2, 3], tns: [5, 10], ixg: 0, nb: 0, xg: [], inv: 0, cm: [], pi: [], cct: [], ctn: [], rt: [], scb: [], xe: [] }, o || {});
 const BLKP = {
   cl: () => [blkMk('eq', 60, { n: 60 }), blkMk('bond', 40)],
   pru: () => [blkMk('bond', 70), blkMk('eq', 30, { n: 60 })],
@@ -11653,8 +11864,8 @@ const blkInv = (B, L, all) => B.inv && L.length ? all.filter(x => !L.includes(x)
 function blkRuleOf(B0) {
   const B = B0; const fi = B.fl, I = (L, all) => blkInv(B, L, all);
   if (B.k === 'eq') { const f = { rg: I(fi.rg, M.REG.map((_, j) => j)), ct: I(fi.ct, blkCtAll()), ex: I(fi.ex, M.EXCH.map((_, j) => j)), sc: I(fi.sc, M.SECT.map((_, j) => j)), sb: B.inv ? [] : fi.sb }, any = f.rg.length || f.ct.length || f.ex.length || f.sc.length || f.sb.length, xg = (B.xg || []).slice(); return any ? { u: 'flt', rg: f.rg.slice(), ct: f.ct.slice(), ex: f.ex.slice(), sc: f.sc.slice(), sb: f.sb.slice(), n: B.n, by: B.by, wt: B.wt, xg } : { u: 'all', n: B.n, by: B.by, wt: B.wt, xg }; }
-  if (B.k === 'bond') return { cls: 'b', ct: I(B.cts, Array.from({ length: G.w.nct || M.NCT0 }, (_, j) => j)), tn: B.tns.slice() };
-  if (B.k === 'cig' || B.k === 'chy') { const r = { cls: 'b', corp: 1, hy: B.k === 'chy' ? 1 : 0 }, ct = I(B.cct || [], Array.from({ length: G.w.nct || M.NCT0 }, (_, j) => j)), sc = I(B.scb || [], M.SECT.map((_, j) => j)); if (ct.length) r.ct = ct; if ((B.ctn || []).length) r.tn = B.ctn.slice(); if ((B.rt || []).length) r.rat = B.rt.slice(); if (sc.length) r.sc = sc; if (r.ct || r.tn || r.rat || r.sc) r.userBlk = 1; return r; }
+  if (B.k === 'bond') { const r = { cls: 'b', ct: I(B.cts, Array.from({ length: G.w.nct || M.NCT0 }, (_, j) => j)), tn: B.tns.slice() }; if (B.nb) r.nb = B.nb; return r; }
+  if (B.k === 'cig' || B.k === 'chy') { const r = { cls: 'b', corp: 1, hy: B.k === 'chy' ? 1 : 0 }, ct = I(B.cct || [], Array.from({ length: G.w.nct || M.NCT0 }, (_, j) => j)), sc = I(B.scb || [], M.SECT.map((_, j) => j)); if (ct.length) r.ct = ct; if ((B.ctn || []).length) r.tn = B.ctn.slice(); if ((B.rt || []).length) r.rat = B.rt.slice(); if (sc.length) r.sc = sc; if (r.ct || r.tn || r.rat || r.sc) r.userBlk = 1; if (B.nb) r.nb = B.nb; return r; }
   if (B.k === 'cmd') { const c = I(B.cm, M.CM.map((_, j) => j)); return c.length ? { cls: 'c', ids: c } : { cls: 'c' }; }
   if (B.k === 'cry') { const xe = (B.xe || []).slice(); return xe.length ? { cls: 'x', n: 20, xe, userBlk: 1 } : { cls: 'x', n: 20 }; }
   if (B.k === 'prd') return { gids: B.pi.map(x => x.g), gw: B.pi.map(x => x.w) };
@@ -11670,6 +11881,7 @@ function blkCheck(S) {
   for (const b of L) { const nm = BLK_K.find(x => x[0] === b.k)[1]; if (b.k === 'eq') { const r = blkRuleOf(b); if (r.u === 'flt' && G.w.fltCount(r) < 5) return `Il blocco «${nm}» ha filtri che lasciano meno di 5 titoli: allargali`; } if (b.inv && ((b.k === 'eq' && (b.fl.rg.length >= M.REG.length || b.fl.sc.length >= M.SECT.length || b.fl.ex.length >= M.EXCH.length || b.fl.ct.length >= blkCtAll().length)) || (b.k === 'bond' && b.cts.length >= (G.w.nct || M.NCT0)) || (b.k === 'cmd' && b.cm.length >= M.CM.length))) return `Il blocco «${nm}»: hai escluso tutto`; if (b.k === 'bond' && (!blkRuleOf(b).ct.length || !b.tns.length)) return `Il blocco «${nm}»: scegli almeno un paese e una scadenza`; if (b.k === 'prd' && !b.pi.length) return `Il blocco «${nm}»: aggiungi almeno un prodotto`; if ((b.k === 'cig' || b.k === 'chy') && !G.w.buildWeights(blkRuleOf(b)).mem.length) return `Il blocco «${nm}»: nessuna obbligazione corrisponde ai filtri, allargali`; if (b.k === 'cry' && (b.xe || []).length >= 20) return `Il blocco «${nm}»: hai escluso tutte le cripto`; if (b.k === 'cry' && G.w.sc && G.w.sc.noCrypto) return 'In questo scenario le cripto non esistono: togli il blocco'; }
   return '';
 }
+function blkNbHtml(i, b) { const r0 = blkRuleOf(Object.assign({}, b, { nb: 0 })), tot = G.w.buildWeights(r0).mem.length; if (tot < 2) return `<div class="note">Con questi filtri c'è una sola obbligazione disponibile.</div>`; const v = Math.min(b.nb || tot, tot); return `<label class="f">Numero di obbligazioni: ${v >= tot ? 'tutte (' + tot + ')' : v + ' su ' + tot}</label><input type="range" id="bnb${i}" min="1" max="${tot}" step="1" value="${v}"><div class="note">Se ne scegli meno di quelle disponibili, il blocco ne prende un campione distribuito tra scadenze ed emittenti, a pesi uguali.</div>`; }
 function blkHtml(S) {
   S.blk = S.blk || BLKP.cl(); const B = S.blk, tot = B.reduce((q, b) => q + b.w, 0); let h = '';
   h += `<label class="f">Proposta del computer</label><div class="chips" style="flex-wrap:wrap;overflow:visible">${[['pru', '70% Stato · 30% azioni'], ['cl', '60/40'], ['eq5', '50/50'], ['din', 'Dinamico'], ['agg', 'Aggressivo'], ['red', 'Reddito'], ['glo', 'Globale diversificato'], ['ris', 'In base al rischio'], ['rnd', '🎲 A sorpresa']].map(([k, n]) => `<button class="chip ${S.bpre === k ? 'on' : ''}" data-bpre="${k}">${n}</button>`).join('')}</div>`;
@@ -11694,8 +11906,8 @@ function blkHtml(S) {
       h += step('④', 'Quante e con che peso', '(' + b.n + ' titoli)', `<label class="f">Numero di titoli: ${b.n}</label><input type="range" id="bn${i}" min="5" max="150" step="5" value="${b.n}"><div class="seg" style="margin-top:6px">${[['cap', 'Per capitaliz.'], ['sqrt', 'Radice'], ['eq', 'Uguali']].map(([k, n]) => `<button data-bwt="${i}:${k}" class="${b.wt === k ? 'on' : ''}">${n}</button>`).join('')}</div>`, 1);
       h += step('⑤', 'Titoli da escludere', xn ? '(' + xn + ')' : '(nessuno)', `<div style="margin-top:6px">${(b.xg || []).map(g => `<button class="chip on" data-bxd="${i}:${g}" style="margin:0 4px 6px 0">${esc(G.w.A[g].name)} ✕</button>`).join('')}<button class="chip" data-bxa="${i}">+ Escludi titoli</button></div>`, xn);
     }
-    if (b.k === 'bond') h += `${inv}<label class="f">Paesi ${b.inv ? '(esclusi quelli scelti)' : ''}</label><div class="chips" style="flex-wrap:wrap;overflow:visible">${M.CT.slice(0, G ? G.w.nct : M.NCT0).map((c, j) => `<button class="chip ${b.cts.includes(j) ? 'on' : ''}" data-bct="${i}:${j}">${c.n}</button>`).join('')}</div><label class="f">Vita residua</label><div class="chips">${[1, 2, 5, 10, 30].map(t => `<button class="chip ${b.tns.includes(t) ? 'on' : ''}" data-btn="${i}:${t}">${t} ${t === 1 ? 'anno' : 'anni'}</button>`).join('')}</div>`;
-    if (b.k === 'cig' || b.k === 'chy') { const cch = (f, v, t) => `<button class="chip ${(b[f] || []).includes(v) ? 'on' : ''}" data-bcf="${i}:${f}:${v}">${esc(t)}</button>`, RT = b.k === 'chy' ? ['BB', 'B', 'CCC'] : ['AAA', 'AA', 'A', 'BBB']; h += `<div class="note">Paniere delle obbligazioni di aziende ${b.k === 'chy' ? 'fragili (alto rendimento, più rischio)' : 'solide (investment grade)'}, a pesi uguali. Senza filtri: tutte.</div>${inv}<label class="f">Rating ${(b.rt || []).length ? '(' + b.rt.length + ')' : '(tutti)'}</label><div class="chips" style="flex-wrap:wrap;overflow:visible">${RT.map(x => cch('rt', x, x)).join('')}</div><label class="f">Vita residua ${(b.ctn || []).length ? '' : '(tutte)'}</label><div class="chips" style="flex-wrap:wrap;overflow:visible">${[1, 2, 5, 10, 30].map(t => cch('ctn', t, t + (t === 1 ? ' anno' : ' anni'))).join('')}</div><details${(b.cct || []).length ? ' open' : ''}><summary class="f" style="cursor:pointer">Paese dell'emittente ${(b.cct || []).length ? '(' + b.cct.length + (b.inv ? ' esclusi' : '') + ')' : '(tutti)'}</summary><div class="chips" style="flex-wrap:wrap;overflow:visible">${M.CT.slice(0, G ? G.w.nct : M.NCT0).map((c, j) => cch('cct', j, c.n)).join('')}</div></details><details${(b.scb || []).length ? ' open' : ''}><summary class="f" style="cursor:pointer">Settore dell'emittente ${(b.scb || []).length ? '(' + b.scb.length + (b.inv ? ' esclusi' : '') + ')' : '(tutti)'}</summary><div class="chips" style="flex-wrap:wrap;overflow:visible">${M.SECT.map((x, j) => cch('scb', j, x.n)).join('')}</div></details>`; }
+    if (b.k === 'bond') h += `${inv}<label class="f">Paesi ${b.inv ? '(esclusi quelli scelti)' : ''}</label><div class="chips" style="flex-wrap:wrap;overflow:visible">${M.CT.slice(0, G ? G.w.nct : M.NCT0).map((c, j) => `<button class="chip ${b.cts.includes(j) ? 'on' : ''}" data-bct="${i}:${j}">${c.n}</button>`).join('')}</div><label class="f">Vita residua</label><div class="chips">${[1, 2, 5, 10, 30].map(t => `<button class="chip ${b.tns.includes(t) ? 'on' : ''}" data-btn="${i}:${t}">${t} ${t === 1 ? 'anno' : 'anni'}</button>`).join('')}</div>${blkNbHtml(i, b)}`;
+    if (b.k === 'cig' || b.k === 'chy') { const cch = (f, v, t) => `<button class="chip ${(b[f] || []).includes(v) ? 'on' : ''}" data-bcf="${i}:${f}:${v}">${esc(t)}</button>`, RT = b.k === 'chy' ? ['BB', 'B', 'CCC'] : ['AAA', 'AA', 'A', 'BBB']; h += `<div class="note">Paniere delle obbligazioni di aziende ${b.k === 'chy' ? 'fragili (alto rendimento, più rischio)' : 'solide (investment grade)'}, a pesi uguali. Senza filtri: tutte.</div>${inv}<label class="f">Rating ${(b.rt || []).length ? '(' + b.rt.length + ')' : '(tutti)'}</label><div class="chips" style="flex-wrap:wrap;overflow:visible">${RT.map(x => cch('rt', x, x)).join('')}</div><label class="f">Vita residua ${(b.ctn || []).length ? '' : '(tutte)'}</label><div class="chips" style="flex-wrap:wrap;overflow:visible">${[1, 2, 5, 10, 30].map(t => cch('ctn', t, t + (t === 1 ? ' anno' : ' anni'))).join('')}</div><details${(b.cct || []).length ? ' open' : ''}><summary class="f" style="cursor:pointer">Paese dell'emittente ${(b.cct || []).length ? '(' + b.cct.length + (b.inv ? ' esclusi' : '') + ')' : '(tutti)'}</summary><div class="chips" style="flex-wrap:wrap;overflow:visible">${M.CT.slice(0, G ? G.w.nct : M.NCT0).map((c, j) => cch('cct', j, c.n)).join('')}</div></details><details${(b.scb || []).length ? ' open' : ''}><summary class="f" style="cursor:pointer">Settore dell'emittente ${(b.scb || []).length ? '(' + b.scb.length + (b.inv ? ' esclusi' : '') + ')' : '(tutti)'}</summary><div class="chips" style="flex-wrap:wrap;overflow:visible">${M.SECT.map((x, j) => cch('scb', j, x.n)).join('')}</div></details>${blkNbHtml(i, b)}`; }
     if (b.k === 'cry') h += `<div class="note" style="margin-top:8px">Le prime 20 cripto per capitalizzazione. Tocca per <b>escludere</b> una moneta.</div><div class="chips" style="flex-wrap:wrap;overflow:visible">${Array.from({ length: 20 }, (_, k) => `<button class="chip ${(b.xe || []).includes(k) ? 'on' : ''}" data-bcf="${i}:xe:${k}">${esc(G.w.A[M.RANGE.X[0] + k].name)}${(b.xe || []).includes(k) ? ' ✕' : ''}</button>`).join('')}</div>`;
     if (b.k === 'cmd') h += `${inv}<label class="f">Materie prime ${b.cm.length ? '(' + b.cm.length + (b.inv ? ' escluse' : '') + ')' : '(tutte)'}</label><div class="chips" style="flex-wrap:wrap;overflow:visible">${M.CM.map((c, j) => `<button class="chip ${b.cm.includes(j) ? 'on' : ''}" data-bcm="${i}:${j}">${esc(c.n)}</button>`).join('')}</div>`;
     if (b.k === 'prd') h += `<div class="note" style="margin-top:8px">Scegli ETF, fondi attivi, fondi pensione e altri prodotti già sul mercato e dai a ciascuno il suo peso dentro il blocco.</div>${b.pi.map((x, j) => `<div class="row" style="gap:8px;margin-top:8px;align-items:center"><b style="flex:1;min-width:0;overflow-wrap:anywhere;font-size:13px">${esc(G.w.A[x.g].name)}</b><b id="bpl${i}_${j}" style="min-width:42px;text-align:right">${x.w}%</b><button class="btn ghost sm" data-bpd="${i}:${x.g}" aria-label="Togli">✕</button></div><input type="range" id="bpw${i}_${j}" min="0" max="100" step="1" value="${x.w}">`).join('')}<div class="row" style="gap:8px;margin-top:8px"><button class="chip" data-bpa="${i}">+ Aggiungi prodotti</button>${b.pi.length > 1 ? `<button class="chip" data-bpe="${i}">Pesi uguali</button>` : ''}</div>${b.pi.length ? '' : '<div class="note">Nessun prodotto scelto: aggiungine almeno uno.</div>'}`;
@@ -11721,7 +11933,7 @@ function blkBind(sh, S) {
     on('bk' + i, e => { keepN(); b.k = e.value; sh.render(); }); on('bby' + i, e => { keepN(); b.by = e.value; sh.render(); }); on('bix' + i, e => { keepN(); b.ixg = +e.value; sh.render(); });
     on('bw' + i, e => { blkMove(S.blk, i, +e.value); S.blk.forEach((x, j) => { const l = $('#bwl' + j, sh.body), r = $('#bw' + j, sh.body); if (l) l.textContent = x.w + '%'; if (r) r.value = x.w; }); }, 'input'); on('bw' + i, e => { keepN(); S.bpre = ''; sh.render(); });
     if (b.k === 'prd') b.pi.forEach((x, j) => { on('bpw' + i + '_' + j, e => { blkMove(b.pi, j, +e.value); b.pi.forEach((y, m) => { const l = $('#bpl' + i + '_' + m, sh.body), r = $('#bpw' + i + '_' + m, sh.body); if (l) l.textContent = y.w + '%'; if (r) r.value = y.w; }); }, 'input'); on('bpw' + i + '_' + j, e => { keepN(); sh.render(); }); });
-    on('bn' + i, e => { keepN(); b.n = +e.value; sh.render(); });
+    on('bn' + i, e => { keepN(); b.n = +e.value; sh.render(); }); on('bnb' + i, e => { keepN(); b.nb = +e.value >= +e.max ? 0 : +e.value; sh.render(); });
   });
   on('bri', e => { keepN(); S.brisk = +e.value; S.blk = BLKP.ris(S.brisk); sh.render(); });
 }
@@ -12838,6 +13050,7 @@ function handle(t) {
   if (d.cjteam !== undefined) { const r = G.ceoTeam(d.cjteam); if (!r.ok) toast(r.msg, true); refresh(true); return; }
   if (d.cjacc !== undefined) { const r = G.ceoAccept(+d.cjacc); if (!r.ok) toast(r.msg, true); refresh(true); return; }
   if (d.newco !== undefined) return openNewCompany(); if (d.newfund !== undefined) return openFundWizard();
+  if (d.newcry !== undefined) return openCryptoWizard(); if (d.mycry !== undefined) return openMyCrypto(); if (d.mgc !== undefined) return openCryptoManage(+d.mgc);
   if (d.tab) { ui.tab = d.tab; refresh(true); $('#main').scrollTop = 0; return; }
   if (d.agenda !== undefined) { openAgenda(); return; }
   if (d.pana !== undefined) { openPortfolioAnalysis(); return; }
@@ -12905,5 +13118,108 @@ document.addEventListener('keydown', e => {
 
 
 ;setTimeout(function(){var b=document.getElementById('boot');if(b)b.remove()},0);
+/* ============ Mercato Vivo — criptovalute personali: schermate ============ */
+function cryptoBar() {
+  if (!G.tokOn || !G.tokOn()) return '';
+  const L = G.tokList(), act = L.filter(t => !t.dead && !t.collapsed).length, d = G.w.day;
+  const ban = G.p.tokBan && G.p.tokBan > d ? `<div class="note" style="color:var(--dn)">⚠ Lanci bloccati ancora ${Math.ceil((G.p.tokBan - d) / 21)} mesi (sospetta truffa o crollo di una stablecoin).</div>` : '';
+  return `<div class="card"><div class="row"><div class="sp"><b>🪙 Le tue cripto</b><div class="note" style="margin:0">${L.length ? act + ' attive su ' + L.length + ' lanciate. Compaiono qui sotto con la sigla scelta.' : 'Lancia un token (prezzo deciso dal mercato) o una stablecoin agganciata a 1 €, e guarda come reagisce il mercato.'}</div></div></div>${ban}<div class="row" style="gap:8px;margin-top:8px"><button class="btn ac sm" data-newcry>＋ Lancia una cripto</button>${L.length ? '<button class="btn ghost sm" data-mycry>Gestisci le tue</button>' : ''}</div></div>`;
+}
+function tokAssetRow(g) {
+  const t = G.tokOf(g); if (!t) return '';
+  return `<div class="card" style="margin:8px 0"><b>🪙 Tua cripto</b><div class="note" style="margin:4px 0 8px">${t.kind === 'tok' ? 'Token con pool di liquidità: ogni acquisto o vendita sposta il prezzo.' : 'Stablecoin agganciata a 1 €.'}</div><button class="btn ghost sm" data-mgc="${t.id}">Gestisci</button></div>`;
+}
+function tokStatus(t) {
+  const w = G.w, P = w.PX[t.gid];
+  if (t.kind === 'stb') { if (t.collapsed) return 'ha perso l\'aggancio · chiusa'; const cov = t.U > 0 ? t.res / t.U : 1; return `stablecoin · ${F.big(t.U)} in circolazione · copertura ${F.pc(cov, 0)}${t.paused ? ' · emissione sospesa' : ''}`; }
+  return t.dead ? 'azzerata' : `token · prezzo ${F.px(P)} · capitalizz. ${F.big(P * t.S)}`;
+}
+function openMyCrypto() {
+  const sh = openSheet('Le tue cripto', () => {
+    const L = G.tokList(); if (!L.length) return '<div class="note">Non hai ancora lanciato nulla.</div><button class="btn ac blk" data-newcry>＋ Lancia una cripto</button>';
+    return L.map(t => `<div class="card"><div class="row"><div class="sp"><b>${esc(t.name)}</b> <small class="mut">${esc(t.tk)}</small><div class="note" style="margin:0">${esc(tokStatus(t))}</div></div><button class="btn ghost sm" data-mgc="${t.id}">Gestisci</button></div></div>`).join('') + `<button class="btn ac blk" data-newcry>＋ Lancia un'altra cripto</button>`;
+  });
+  return sh;
+}
+function openCryptoWizard() {
+  const S = { kind: 'tok', name: '', tk: '', S: '100000000', p0: '0,50', liq: '200000', sale: 20, dev: 1, aud: true, mkt: '50000', res0: '500000', rho: 95 };
+  const num = x => { x = String(x).trim().replace(/\s|€/g, ''); const v = /^\d+\.\d{1,2}$/.test(x) ? +x : pnum(x); return isFinite(v) ? v : 0; };
+  const sh = openSheet('Lancia una cripto', () => {
+    const tok = S.kind === 'tok'; let h = `<div class="seg"><button data-ck="tok" class="${tok ? 'on' : ''}">Token</button><button data-ck="stb" class="${!tok ? 'on' : ''}">Stablecoin</button></div>`;
+    h += `<div class="note">${tok ? 'Un token libero di salire o crollare. Un pool di liquidità fissa il prezzo: tu ci metti i soldi e una parte delle monete, il pubblico compra e vende contro il pool. Più liquidità, meno scossoni. Il mercato delle cripto, la qualità del progetto e il marketing fanno il resto: molti token falliscono.' : 'Una moneta che vale sempre 1 €. Tu tieni una riserva a garanzia: i soldi non coperti dalla riserva li incassi tu, ma se arriva una corsa ai rimborsi (crisi di mercato, fiducia che cala) e la riserva non basta, perdi l\'aggancio e paghi una multa.'}</div>`;
+    h += `<label class="f">Nome</label><input class="inp" id="cn" maxlength="40" value="${esc(S.name)}" placeholder="${tok ? 'es. Aurora Coin' : 'es. Euro Sicuro'}"><label class="f">Sigla (3-6 caratteri)</label><input class="inp" id="ct" maxlength="6" value="${esc(S.tk)}" placeholder="${tok ? 'AURO' : 'EUSIC'}" autocapitalize="characters">`;
+    if (tok) {
+      const Sx = Math.round(num(S.S)), p0 = num(S.p0), R0 = num(S.liq), T0 = p0 > 0 ? R0 / p0 : 0, plan = Math.round(Sx * S.sale / 100), D = M.TOK_DEV[S.dev];
+      const cost = D.cost + (S.aud ? M.TOK_AUD : 0) + M.TOK_LEGAL + num(S.mkt) + R0;
+      h += `<label class="f">Monete totali</label><input class="inp num" id="cS" inputmode="decimal" value="${esc(S.S)}"><label class="f">Prezzo iniziale (€ per moneta)</label><input class="inp num" id="cp" inputmode="decimal" value="${esc(S.p0)}"><label class="f">Liquidità che metti nel pool (€)</label><input class="inp num" id="cl" inputmode="decimal" value="${esc(S.liq)}">`;
+      h += `<label class="f">Quota venduta al pubblico nell'offerta iniziale: ${S.sale}%</label><input type="range" id="csale" min="0" max="60" step="5" value="${S.sale}"><div class="note">Il pubblico compra solo se il progetto lo convince (qualità e marketing): se la richiesta è bassa, il resto resta a te.</div>`;
+      h += `<label class="f">Sviluppo</label><div class="chips">${M.TOK_DEV.map((x, i) => `<button class="chip ${S.dev === i ? 'on' : ''}" data-cdev="${i}">${x.n} · ${F.big(x.cost)}</button>`).join('')}</div><div class="note">Più sviluppo, più alta la qualità media del progetto: meno rischio di sparire nel nulla, più domanda iniziale.</div>`;
+      h += `<label class="f">Audit di sicurezza (${F.big(M.TOK_AUD)})</label><div class="chips"><button class="chip ${S.aud ? 'on' : ''}" data-caud="1">Sì</button><button class="chip ${!S.aud ? 'on' : ''}" data-caud="0">No</button></div><div class="note">Senza audit il rischio di attacco hacker è circa 4 volte più alto.</div>`;
+      h += `<label class="f">Marketing di lancio (€)</label><input class="inp num" id="cm" inputmode="decimal" value="${esc(S.mkt)}">`;
+      h += `<div class="card" style="margin-top:10px"><small class="mut">RIEPILOGO</small><div class="grid3" style="margin-top:6px">${kvh('Valore di mercato', F.big(p0 * Sx))}${kvh('Monete nel pool', F.n0(T0))}${kvh('Monete tue', F.n0(Math.max(0, Sx - T0 - plan)))}</div><div class="note">Costo totale per te: <b>${eur(cost)}</b> (di cui ${eur(R0)} restano nel pool e contano nel tuo patrimonio). Legale e licenze: ${eur(M.TOK_LEGAL)}. Le monete che tieni si valutano per quanto il pool le pagherebbe davvero, non al prezzo di listino.</div></div>`;
+    } else {
+      const rho = S.rho / 100, res0 = num(S.res0);
+      h += `<label class="f">Riserva iniziale (€) — diventa le prime monete in tuo possesso</label><input class="inp num" id="cr" inputmode="decimal" value="${esc(S.res0)}">`;
+      h += `<label class="f">Riserva target: ${S.rho}% delle monete emesse</label><input type="range" id="crho" min="50" max="100" step="1" value="${S.rho}"><div class="note" style="${S.rho < 95 ? 'color:var(--dn)' : ''}">${S.rho >= 100 ? 'Riserva piena: sicura, ma guadagni solo gli interessi sulla riserva e una piccola commissione.' : S.rho >= 95 ? 'Riserva alta: regge anche in periodi difficili. Incassi gli interessi e una piccola commissione.' : S.rho >= 90 ? 'Rischio medio: in una crisi di mercato la corsa ai rimborsi può esaurire la riserva.' : 'Rischio alto: con una riserva così bassa basta un po\' di panico per perdere l\'aggancio. La parte non coperta la incassi subito, ma è un debito verso chi possiede le monete.'}</div>`;
+      h += `<label class="f">Marketing di lancio (€)</label><input class="inp num" id="cm" inputmode="decimal" value="${esc(S.mkt)}">`;
+      h += `<div class="card" style="margin-top:10px"><small class="mut">RIEPILOGO</small><div class="note">Costo per te: <b>${eur(M.STB_LEGAL + num(S.mkt) + res0)}</b> (licenza ${eur(M.STB_LEGAL)}, marketing e riserva). La riserva è tua finché non viene riscattata; fa parte del tuo patrimonio al netto delle monete emesse.</div></div>`;
+    }
+    h += `<div id="m"></div><button class="btn ac blk" style="margin-top:12px" id="go">Lancia</button>`; return h;
+  }, { after: sh => {
+    const bind = (id, fn, ev) => { const e = $('#' + id, sh.body); if (e) e.addEventListener(ev || 'input', () => fn(e)); };
+    bind('cn', e => S.name = e.value); bind('ct', e => { S.tk = e.value.toUpperCase().replace(/[^A-Z0-9]/g, ''); e.value = S.tk; });
+    for (const [id, k] of [['cS', 'S'], ['cp', 'p0'], ['cl', 'liq'], ['cm', 'mkt'], ['cr', 'res0']]) bind(id, e => S[k] = e.value, 'change');
+    bind('csale', e => { S.sale = +e.value; sh.render(); }, 'change'); bind('crho', e => { S.rho = +e.value; sh.render(); }, 'change');
+    for (const id of ['cS', 'cp', 'cl', 'cm', 'cr']) bind(id, () => { const keep = {}; sh.render(); }, 'change');
+  } });
+  sh.onAct = t => {
+    const d = t.dataset, keep = () => { const n = $('#cn', sh.body), k = $('#ct', sh.body); if (n) S.name = n.value; if (k) S.tk = k.value; for (const [id, kk] of [['cS', 'S'], ['cp', 'p0'], ['cl', 'liq'], ['cm', 'mkt'], ['cr', 'res0']]) { const e = $('#' + id, sh.body); if (e) S[kk] = e.value; } };
+    if (d.ck) { keep(); S.kind = d.ck; sh.render(); return true; }
+    if (d.cdev !== undefined) { keep(); S.dev = +d.cdev; sh.render(); return true; }
+    if (d.caud !== undefined) { keep(); S.aud = d.caud === '1'; sh.render(); return true; }
+    if (t.id === 'go') {
+      keep(); const base = { kind: S.kind, name: S.name, tk: S.tk, mkt: num(S.mkt) };
+      const spec = S.kind === 'tok' ? Object.assign(base, { S: num(S.S), p0: num(S.p0), liq: num(S.liq), sale: S.sale / 100, dev: S.dev, aud: S.aud }) : Object.assign(base, { res0: num(S.res0), rho: S.rho / 100 });
+      const r = G.tokCreate(spec); if (!r.ok) { $('#m', sh.body).innerHTML = `<div class="msg">${esc(r.msg)}</div>`; return true; }
+      sh.close(); refresh(true); openCryptoManage(r.t.id); return true;
+    }
+    return false;
+  };
+}
+function openCryptoManage(id) {
+  const t0 = G.tokList().find(x => x.id === id); if (!t0) return;
+  const sh = openSheet(esc(t0.name), () => {
+    const t = G.tokList().find(x => x.id === id), w = G.w, P = w.PX[t.gid], pos = G.p.pos[t.gid]; let h = '';
+    const msg = '<div id="m"></div>';
+    if (t.kind === 'tok') {
+      h += `<div class="grid3">${kvh('Prezzo', F.px(P))}${kvh('Capitaliz.', F.big(P * t.S))}${kvh('1 mese', F.pct(w.ret(t.gid, 21), 1))}${kvh('Pool in €', F.big(t.R))}${kvh('Monete nel pool', F.n0(t.T))}${kvh('Monete tue', F.n0(pos ? pos.q : 0))}</div>`;
+      h += `<div class="note">Entusiasmo del mercato: <b>${t.H > .8 ? 'alto' : t.H > .3 ? 'medio' : 'basso'}</b> · qualità del progetto ${'★'.repeat(Math.max(1, Math.round(t.Q * 5)))} · audit ${t.aud ? 'sì' : 'no'} · marketing speso ${F.big(t.mkt)}${t.dead ? ' · <b>azzerata</b>' : ''}</div>`;
+      if (t.rugTo > w.day) h += `<div class="note" style="color:var(--dn)">⚠ Sospetta truffa: per ancora ${Math.ceil((t.rugTo - w.day) / 21)} mesi la fiducia è a terra e il prezzo soffre.</div>`;
+      h += `<div class="row" style="gap:8px;margin-top:8px"><button class="btn ac sm" data-ast="${t.gid}">Compra / vendi</button></div>`;
+      h += `<h3>Marketing</h3><div class="row" style="gap:8px"><input class="inp num sp" id="mk" inputmode="decimal" placeholder="Budget in € (min 10.000)"><button class="btn sm" data-cact="mk">Lancia campagna</button></div><div class="note">Fa salire l'entusiasmo per qualche settimana; poi svanisce.</div>`;
+      h += `<h3>Liquidità del pool</h3><div class="row" style="gap:8px"><input class="inp num sp" id="la" inputmode="decimal" placeholder="€ da aggiungere (con altrettante monete)"><button class="btn sm" data-cact="la">Aggiungi</button></div>`;
+      h += `<div class="row" style="gap:8px;margin-top:8px"><select class="inp sp" id="lr"><option value="10">Ritira il 10%</option><option value="25">Ritira il 25%</option><option value="50">Ritira il 50%</option></select><button class="btn ghost sm" data-cact="lr">Ritira</button></div><div class="note">⚠ Ritirare il 40% o più della liquidità, o vendere oltre il 15% delle monete in un mese, è considerato una truffa: multa del 10% dei proventi, fiducia azzerata e nessun nuovo lancio per 2 anni.</div>`;
+    } else {
+      const cov = t.U > 0 ? t.res / t.U : 1;
+      h += `<div class="grid3">${kvh('Prezzo', F.px(P))}${kvh('In circolazione', F.big(t.U))}${kvh('Riserva', F.big(t.res))}${kvh('Copertura', F.pc(cov, 1))}${kvh('Commissioni', F.big(t.fees))}${kvh('Fiducia', F.pc(t.trust, 0))}</div>`;
+      h += t.collapsed ? `<div class="note" style="color:var(--dn)">Ha perso l'aggancio: le riserve non sono bastate. Il progetto è chiuso e il buco di riserva è rimasto a tuo carico.</div>` : `<div class="note" style="${cov < .95 ? 'color:var(--dn)' : ''}">${cov >= .97 ? 'Copertura solida.' : cov >= .9 ? 'Copertura sotto il 97%: se il mercato va in crisi rischi la corsa ai rimborsi.' : '⚠ Copertura bassa: la corsa ai rimborsi può esaurire la riserva. Aggiungi riserva subito.'} Obiettivo ${F.pc(t.rho, 0)} · interessi maturati sulla riserva ${F.big(t.interest)}.</div>`;
+      if (!t.collapsed) {
+        h += `<div class="row" style="gap:8px;margin-top:8px"><button class="btn ac sm" data-ast="${t.gid}">Compra / vendi</button><button class="btn ghost sm" data-cact="pz">${t.paused ? 'Riprendi emissione' : 'Sospendi emissione'}</button></div>`;
+        h += `<h3>Riserva target</h3><label class="f">${F.pc(t.rho, 0)} delle monete emesse</label><input type="range" id="sr" min="50" max="100" step="1" value="${Math.round(t.rho * 100)}"><button class="btn sm" data-cact="sr" style="margin-top:6px">Applica</button><div class="note">Alzandola servono contanti subito per integrare la riserva; abbassandola l'eccedenza torna a te e il rischio sale.</div>`;
+        h += `<h3>Riserva</h3><div class="row" style="gap:8px"><input class="inp num sp" id="sa" inputmode="decimal" placeholder="€ da versare"><button class="btn sm" data-cact="sa">Versa</button></div><div class="row" style="gap:8px;margin-top:8px"><input class="inp num sp" id="sw" inputmode="decimal" placeholder="€ da prelevare (solo oltre il 100%)"><button class="btn ghost sm" data-cact="sw">Preleva</button></div>`;
+        h += `<h3>Marketing</h3><div class="row" style="gap:8px"><input class="inp num sp" id="mk" inputmode="decimal" placeholder="Budget in € (min 10.000)"><button class="btn sm" data-cact="mk">Lancia campagna</button></div>`;
+      }
+    }
+    return h + msg;
+  });
+  sh.onAct = t => {
+    const d = t.dataset; if (d.ast !== undefined) { sh.close(); openAsset(+d.ast); return true; } if (!d.cact) return false;
+    const v = id => { const e = $('#' + id, sh.body); return e ? pnum(e.value) : 0; }, a = d.cact; let r;
+    if (a === 'mk') r = G.tokMarketing(id, v('mk')); else if (a === 'la') r = G.tokLiqAdd(id, v('la')); else if (a === 'lr') r = G.tokLiqRemove(id, +$('#lr', sh.body).value / 100);
+    else if (a === 'sr') r = G.stbRho(id, +$('#sr', sh.body).value / 100); else if (a === 'sa') r = G.stbReserve(id, v('sa')); else if (a === 'sw') r = G.stbReserve(id, -v('sw')); else if (a === 'pz') r = G.stbPause(id);
+    if (r && !r.ok) { $('#m', sh.body).innerHTML = `<div class="msg">${esc(r.msg || 'Operazione non riuscita')}</div>`; return true; }
+    refresh(true); sh.render(); return true;
+  };
+}
 </script><script>requestAnimationFrame(function(){setTimeout(function(){var s=document.createElement('script');s.textContent=document.getElementById('mvsrc').textContent;document.body.appendChild(s)},40)})</script>
 </body></html>
