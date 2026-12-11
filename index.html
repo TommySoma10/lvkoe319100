@@ -287,7 +287,7 @@ M.CM = [
   { n: 'Cacao', tk: 'CACAO', u: 'tonn.', p: 5200, vol: 2.4, b: 0, gl: .8, grp: 2 },
   { n: 'Zucchero', tk: 'ZUCCHERO', u: 'tonn.', p: 520, vol: 1.6, b: .05, gl: .9, grp: 2 }
 ];
-M.VER = 'v3.19';
+M.VER = 'v3.20';
 M.CT = [
   { cur: 'EUR', n: 'Italia', bn: 'BTP', tkc: 'BTP', off: .15, base: 1.30, vol: 1.0, tn: [2, 5, 10, 30] },
   { cur: 'EUR', n: 'Germania', bn: 'Bund', tkc: 'BUN', off: -.25, base: 0, vol: .5, tn: [2, 5, 10, 30] },
@@ -444,7 +444,7 @@ for (const e of M.EXCH) for (const x of e.ix) M.IDX.push(Object.assign({}, x, { 
 for (const x of M.XIX) M.IDX.push(Object.assign({}, x, { cty: x.k === 'spx' || x.k === 'dji' ? 'Stati Uniti' : x.k === 'csi' ? 'Cina' : 'Europa', reg: x.k === 'spx' || x.k === 'dji' ? 2 : x.k === 'csi' ? 3 : 1 }));
 M.IDX.forEach((x, i) => { x.i = i; x.exi = x.ex.map(k => M.EX_BY[k].i); x.cu = M.EXCH[x.exi[0]].cu; x.cur = M.EXCH[x.exi[0]].cur; });
 M.RANGE = {}; { let a = 0; for (const [k, n] of [['S', M.NS], ['C', 100], ['X', 100], ['B', 900], ['I', 100], ['Y', 30], ['E', 200], ['F', 100], ['U', 100], ['P', 100], ['Z', 140], ['Z2', 70], ['G', 600], ['Z3', 120], ['Z4', 100], ['Z5', 1000], ['Z6', 1800]]) { M.RANGE[k] = [a, a + n]; a += n; } M.NG = a; }
-M.cls = function (g) { const R = M.RANGE; if ((R.Z7 && g >= R.Z7[0]) || (R.Z8 && g >= R.Z8[0])) return 'e'; if (g >= R.Z6[0]) return 'm'; if (g >= R.Z5[0]) return 'e'; if (g >= R.Z4[0]) return 'm'; if (g >= R.Z3[0]) return 'e'; if (g >= R.G[0]) return 'b'; return g < R.S[1] ? 's' : g < R.C[1] ? 'c' : g < R.X[1] ? 'x' : g < R.B[1] ? 'b' : g < R.I[1] ? 'i' : g < R.Y[1] ? 'y' : g < R.E[1] ? 'e' : g < R.F[1] ? 'm' : g < R.U[1] ? 'u' : g < R.P[1] ? 'p' : g < R.Z[1] ? 'e' : 'm'; };
+M.cls = function (g) { const R = M.RANGE; if (g >= R.X[0] + 60 && g < R.X[1]) return 'b'; /* posti 60-99 dell'intervallo cripto: obbligazioni del giocatore */ if ((R.Z7 && g >= R.Z7[0]) || (R.Z8 && g >= R.Z8[0])) return 'e'; if (g >= R.Z6[0]) return 'm'; if (g >= R.Z5[0]) return 'e'; if (g >= R.Z4[0]) return 'm'; if (g >= R.Z3[0]) return 'e'; if (g >= R.G[0]) return 'b'; return g < R.S[1] ? 's' : g < R.C[1] ? 'c' : g < R.X[1] ? 'x' : g < R.B[1] ? 'b' : g < R.I[1] ? 'i' : g < R.Y[1] ? 'y' : g < R.E[1] ? 'e' : g < R.F[1] ? 'm' : g < R.U[1] ? 'u' : g < R.P[1] ? 'p' : g < R.Z[1] ? 'e' : 'm'; };
 M.bg = function (k) { return k < 900 ? M.RANGE.B[0] + k : M.RANGE.G[0] + k - 900; };
 M.bi = function (g) { return g >= M.RANGE.G[0] ? 900 + g - M.RANGE.G[0] : g - M.RANGE.B[0]; };
 M.exOf = function (g) { if (g < 0 || g >= M.NS) return null; let lo = 0, hi = M.EXCH.length - 1; while (lo < hi) { const m = (lo + hi + 1) >> 1; if (M.EXCH[m].s0 <= g) lo = m; else hi = m - 1; } return M.EXCH[lo]; };
@@ -2828,7 +2828,7 @@ M.taxOf = function (c) { return M.TAXC[c] || [.2, .2, .2, .25]; };
 
 M.Game = function (st, noSetup) {
   this.st = Object.assign({ seed: 1, level: 1, role: 'trader', years: 3, tax: true, maxLev: 3, name: 'Tu', scen: '' }, st);
-  if (this.st.ext === undefined && !noSetup) this.st.ext = 40;
+  if (this.st.ext === undefined && !noSetup) this.st.ext = 41;
   if (this.st.res === undefined) this.st.res = 'Italia'; this.applyTax();
   this.w = new M.World(this.st.seed, this.st.level, this.st.scen, this.st.ext, this.st.sz); M.refV = .25; M.refV64 = .2;
   this.w.mev = this.st.mev === undefined ? 1 : this.st.mev;
@@ -3157,7 +3157,7 @@ GP.companyMetrics = function (c) {
   const rev0 = rev; rev += roy;
   const admin = 1500 * cpi + .03 * rev0 + (c.ceo ? c.ceo.sal : 0) + frSup + (c.tp || 0);
   const ebitda = rev - varc - sal - rent - admin - c.mkt - c.rnd;
-  const dep = c.book0 / 60; const interest = Math.max(0, c.debt) * (w.pol + 3.5 + this.spreadAdd(c)) / 100 / 12 * (1 - .15 * ((c.team && c.team.cfo) || 0)); const ebt = ebitda - dep - interest; const tax = Math.max(0, ebt) * TAXCO;
+  const dep = c.book0 / 60; const interest = Math.max(0, c.debt - (c.bd || 0)) * (w.pol + 3.5 + this.spreadAdd(c)) / 100 / 12 * (1 - .15 * ((c.team && c.team.cfo) || 0)) + (c.bdc || 0) / 12; /* prestiti bancari al tasso bancario + cedole delle obbligazioni emesse */ const ebt = ebitda - dep - interest; const tax = Math.max(0, ebt) * TAXCO;
   return { roy, frSup, fr, cxl, posF, refP, demand, cap, units, util: cap > 0 ? units / cap : 0, rev, varc, sal, rent, admin, ebitda, dep, interest, ebt, tax, net: ebt - tax, cf: ebitda - interest - tax, attract, margin: rev > 0 ? ebitda / rev : 0 };
 };
 GP.newCompany = function (type, name, o) {
@@ -3250,7 +3250,7 @@ GP.capex = function (c, what) {
 };
 GP.maxDebt = function (c) { return Math.max(0, 3.5 * Math.max(0, c.ebA) + .5 * c.book - c.debt); };
 GP.borrow = function (c, x) { const mx = this.maxDebt(c); if (x > mx + 1) return { ok: false, msg: 'La banca concede al massimo ancora ' + M.f.eur(mx) }; c.debt += x; c.cash += x; this.refreshCompany(c); this.dirty = true; return { ok: true }; };
-GP.repay = function (c, x) { x = Math.min(x, c.debt); if (c.cash < x) return { ok: false, msg: 'Cassa insufficiente' }; c.cash -= x; c.debt -= x; this.refreshCompany(c); this.dirty = true; return { ok: true }; };
+GP.repay = function (c, x) { x = Math.min(x, c.debt - (c.bd || 0)); if (c.cash < x) return { ok: false, msg: 'Cassa insufficiente' }; c.cash -= x; c.debt -= x; this.refreshCompany(c); this.dirty = true; return { ok: true }; };
 GP.injectCo = function (c, x) { if (c.listed) return { ok: false, msg: 'Non disponibile per società quotate' }; if (this.p.cash < x) return { ok: false, msg: 'Liquidità personale insufficiente' }; this.p.cash -= x; c.cash += x; c.invested += x; this.refreshCompany(c); this.dirty = true; return { ok: true }; };
 GP.withdrawCo = function (c, x) {
   if (c.listed) return { ok: false, msg: 'La società quotata paga dividendi automaticamente' };
@@ -9177,7 +9177,7 @@ M.Game.prototype.sriW = function (g) { const v = this.sri(g); return v ? ' · ri
   const grz = GP.gross; GP.gross = function () { return grz.call(this) - this.tokHeld(); };
   GP.tokNW = function () { let s = 0; for (const t of this.p.tokens || []) { if (t.kind === 'tok') s += t.dead ? 0 : t.R; else s += t.res - t.U; } return s; };
   const nwp = GP.nwParts; GP.nwParts = function () { const r = nwp.call(this), x = this.tokNW(); if (x) { r.tk = x; r.total += x; } return r; };
-  const slot = w => { const X0 = M.RANGE.X[0], XN = M.RANGE.X[1]; for (let g = X0 + K0; g < XN; g++) if (!w.A[g]) return g; return -1; };
+  const slot = w => { const X0 = M.RANGE.X[0], XN = M.RANGE.X[1]; for (let g = X0 + K0; g < X0 + 60 && g < XN; g++) if (!w.A[g]) return g; return -1; };
   /* registra il prodotto nel mondo (alla creazione e dopo un caricamento) */
   GP.tokReg = function (t) {
     const w = this.w, g = t.gid, k = g - M.RANGE.X[0], G = this;
@@ -9351,6 +9351,137 @@ M.Game.prototype.sriW = function (g) { const v = this.sri(g); return v ? ' · ri
     return G;
   };
 })();
+/* ============ Mercato Vivo — obbligazioni societarie del giocatore (ext 41) ============
+   Una propria società (anche quella di cui sei amministratore delegato) può emettere obbligazioni:
+   • tasso di mercato = curva italiana + spread che dipende dalla leva (debito netto / EBITDA) e dalla fase del ciclo;
+   • domanda: se la cedola è sotto il rendimento di mercato o l'emissione è grande rispetto ai conti, il mercato ne compra solo una parte;
+   • il titolo è quotato tra le obbligazioni aziendali (posti X+60…) e il prezzo segue tassi, leva e tempo alla scadenza;
+   • le cedole pesano sul conto economico mensile della società; alla scadenza il capitale va rimborsato (anche rifinanziando con le banche);
+   • se la cassa resta negativa o il rimborso non è possibile: default, perdite per chi detiene il titolo, perdita della società, multa personale e stop alle emissioni.
+   Niente usa l'rng del mondo (solo funzioni hash): il replay dei salvataggi resta identico. */
+(function () {
+  const SLOT0 = 60; // X0+20…X0+59 cripto personali, X0+60…X1 obbligazioni personali (M.cls le riconosce come 'b')
+  M.PB_MAX = 6; M.PB_MIN = 500000; M.PB_FEE = .01; M.PB_LEGAL = 15000; M.PB_TEN = [3, 5, 7, 10]; M.PB_BAN = 1260;
+  const SPT = [[0, .5], [.5, .8], [1.5, 1.5], [3, 3.4], [4.5, 5.6], [7, 11]];
+  const spr = x => { if (x <= 0) return SPT[0][1]; for (let i = 1; i < SPT.length; i++) if (x <= SPT[i][0]) { const a = SPT[i - 1], b = SPT[i]; return a[1] + (b[1] - a[1]) * (x - a[0]) / (b[0] - a[0]); } return SPT[SPT.length - 1][1]; };
+  const lab = lev => lev < .5 ? 'A' : lev < 1.5 ? 'BBB' : lev < 3 ? 'BB' : lev < 4.5 ? 'B' : 'CCC';
+  GP.pbOn = function () { return this.w.ext >= 41; };
+  GP.pbList = function () { return this.p.pbonds || (this.p.pbonds = []); };
+  GP.pbOf = function (g) { const L = this.p.pbonds; if (!L) return null; for (const b of L) if (b.gid === g) return b; return null; };
+  GP.pbCo = function (b) { return this.p.companies.find(x => x.id === b.cid) || null; };
+  GP.pbActive = function (cid) { return this.pbList().filter(b => !b.def && !b.done && (cid === undefined || b.cid === cid)); };
+  GP.pbLev = function (c, add) { return Math.max(0, c.debt + (add || 0) - Math.max(0, c.cash)) / Math.max(8000, c.ebA || 0); };
+  GP.pbSpread = function (c, add) { return spr(this.pbLev(c, add)) * (1 + [0, .35, 1.3, .45][this.w.reg || 0]); };
+  GP.pbYield = function (c, T, add) { return this.w.yld(0, Math.max(T, .25)) + this.pbSpread(c, add); };
+  /* anteprima di un'emissione: rendimento di mercato, domanda, importo collocato, costi */
+  GP.pbQuote = function (c, face, T, cpn) {
+    const yF = this.pbYield(c, T, face), sf = 1 / (1 + face / (1e7 + 12 * Math.max(0, c.ebA || 0)));
+    const m = M.clamp(1.3 + 1.6 * (cpn - yF), 0, 3.2) * sf, placed = Math.min(face, face * m), fee = placed * M.PB_FEE + M.PB_LEGAL;
+    return { yF, m, placed, fee, net: placed - fee, rat: lab(this.pbLev(c, face)), lev: this.pbLev(c, face), cpnYear: placed * cpn / 100, fair: Math.ceil(yF * 4 - 1e-9) / 4 };
+  };
+  GP.pbSync = function (c) { let d = 0, k = 0; for (const b of this.pbActive(c.id)) { d += b.units * 100; k += b.units * 100 * b.c; } c.bd = d; c.bdc = k; };
+  const slot = w => { const X0 = M.RANGE.X[0], XN = M.RANGE.X[1]; for (let g = X0 + SLOT0; g < XN; g++) if (!w.A[g]) return g; return -1; };
+  GP.pbReg = function (b) {
+    const w = this.w, g = b.gid, G = this, y = M.dateParts(w.dates[w.day]).y;
+    w.A[g] = { gid: g, cls: 'b', name: b.name, tk: b.tk, tier: 3, own: 1, pb: 1, ct: 'Italia', corp: 1, rat: b.rat, tn: b.tn, issuer: -3 };
+    if (b.def) { w.A[g].name = b.name + ' (default)'; w.A[g].rat = 'D'; } if (b.done) w.A[g].closed = true;
+    w.PX[g] = b.px || 100; w.TI[g] = 100; w.TR[g] = 0; w.CPN[g] = b.def || b.done ? 0 : b.c * 100 / 252; if (!w.gids.includes(g)) w.gids.push(g);
+    (w.pbond || (w.pbond = {}))[g] = b; b.T = Math.max(0, (b.mat - w.day) / 252); b.my = b.my || y + Math.round(b.tn); b.hy = b.rat === 'BB' || b.rat === 'B' || b.rat === 'CCC' ? 1 : 0;
+    w.extra.push({ gid: g, step() { const bb = G.pbOf(g); if (bb) G.pbStep(bb); } });
+  };
+  /* ---------- emissione ---------- */
+  GP.pbIssue = function (cid, s) {
+    const p = this.p, w = this.w, d = w.day, c = p.companies.find(x => x.id === cid);
+    if (!this.pbOn()) return { ok: false, msg: 'Le obbligazioni societarie non sono disponibili in questa partita' };
+    if (!c) return { ok: false, msg: 'Società non trovata' };
+    if (p.pbBan && p.pbBan > d) return { ok: false, msg: 'Dopo un default non puoi emettere obbligazioni per ancora ' + Math.ceil((p.pbBan - d) / 21) + ' mesi' };
+    if (this.pbActive().length >= M.PB_MAX) return { ok: false, msg: 'Massimo ' + M.PB_MAX + ' emissioni in circolazione' };
+    const T = +s.tn; if (!M.PB_TEN.includes(T)) return { ok: false, msg: 'Durata non valida' };
+    const face = Math.round(+s.face / 10000) * 10000, cpn = Math.round(+s.cpn * 20) / 20;
+    if (!(face >= M.PB_MIN)) return { ok: false, msg: 'Importo minimo: ' + M.f.eur(M.PB_MIN) };
+    if (!(cpn >= .25 && cpn <= 25)) return { ok: false, msg: 'La cedola deve essere tra 0,25% e 25%' };
+    const cap = this.maxDebt(c); if (face > cap + 1) return { ok: false, msg: 'I conti della società reggono al massimo ancora ' + M.f.eur(cap) + ' di debito' };
+    const g = slot(w); if (g < 0) return { ok: false, msg: 'Nessuno slot libero' };
+    const q = this.pbQuote(c, face, T, cpn); const placed = Math.floor(q.placed / 100) * 100;
+    if (placed < M.PB_MIN) return { ok: false, msg: 'Domanda insufficiente: il mercato compra solo ' + M.f.eur(placed) + ' a questa cedola (il rendimento di mercato è ' + M.f.n2(q.yF) + '%)' };
+    const fee = placed * M.PB_FEE + M.PB_LEGAL; c.cash += placed - fee; c.debt += placed;
+    const yr = M.dateParts(w.dates[d]).y + T, nm = c.name.replace(/\s+(S\.p\.A\.|S\.r\.l\.|Srl|Spa)\.?$/i, '').trim();
+    let base = (nm.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4) || 'BOND') + T + 'C', tk = base, i = 0; while (this.tkTaken(tk)) tk = base + String.fromCharCode(65 + (i++ % 26));
+    const b = { id: (p.pbId = (p.pbId || 0) + 1), gid: g, cid: c.id, cname: c.name, name: nm + ' ' + cpn.toFixed(2).replace('.', ',') + '% ' + yr, tk, tn: T, T, c: cpn / 100, rat: q.rat, rat0: q.rat, def: 0, corp: -3, units: placed / 100, face0: placed, born: d, mat: d + Math.round(T * 252), dm: 0, neg: 0, cu: M.EURI, ct: 0, yN: q.yF, my: yr, px: 100, hired: !!c.hired };
+    this.pbList().push(b); this.pbReg(b); this.pbSync(c); this.refreshCompany(c); this.dirty = true;
+    this.say(c.name + ': emesse obbligazioni ' + T + ' anni al ' + M.f.n2(cpn) + '. Collocati ' + M.f.eur(placed) + (placed < face ? ' su ' + M.f.eur(face) + ' offerti' : '') + ', domanda ' + M.f.n1(q.m) + ' volte', 'up');
+    return { ok: true, gid: g, b, placed, fee };
+  };
+  /* ---------- dinamica giornaliera ---------- */
+  GP.pbStep = function (b) {
+    const w = this.w, d = w.day, g = b.gid; if (b.def || b.done) { w.TR[g] = 0; return; }
+    const left = (b.mat - d) / 252; b.T = Math.max(0, left); const c = this.pbCo(b); if (!c) return this.pbDefault(b, 'la società non esiste più');
+    const y = this.pbYield(c, Math.max(left, .05)) + .03 * M.hn(w.seed ^ 0xB0D, g, d); b.yN = y;
+    const old = w.PX[g], px = M.clamp(M.bondPrice(b.c, y, Math.max(left, .02)), old * .92, old * 1.08);
+    w.PX[g] = px; b.px = px; w.TR[g] = px / old - 1; w.TI[g] *= 1 + w.TR[g]; w.CPN[g] = b.c * 100 / 252;
+    if (left < .25 && !b.warn) { b.warn = 1; this.say(b.name + ' scade tra circa 3 mesi: in cassa servono ' + M.f.eur(b.units * 100) + ' (altrimenti si ricorre alle banche, se i conti lo permettono)', 'mid'); }
+    if (d >= b.mat) return this.pbRedeem(b, c);
+    if (++b.dm >= 21) { b.dm = 0; b.neg = c.cash < 0 ? b.neg + 1 : 0; if (b.neg >= 2) return this.pbDefault(b, 'la cassa della società è rimasta negativa per due mesi'); }
+  };
+  GP.pbRedeem = function (b, c) {
+    const need = b.units * 100, w = this.w, p = this.p; let msg = '';
+    if (c.cash < need) {
+      const short = need - Math.max(0, c.cash), mx = Math.max(0, 3.5 * Math.max(0, c.ebA) + .5 * c.book - (c.debt - need));
+      if (short > mx + 1) return this.pbDefault(b, 'non riesce a rimborsare ' + M.f.eur(need) + ' alla scadenza'); c.debt += short; c.cash += short; msg = ' (rifinanziato con le banche per ' + M.f.eur(short) + ')';
+    }
+    c.cash -= need; c.debt -= need; b.done = 1; b.units = 0; w.PX[b.gid] = 100; w.CPN[b.gid] = 0; w.A[b.gid].closed = true; this.pbSync(c); this.refreshCompany(c);
+    const x = p.pos[b.gid]; if (x && x.q > 0) { p.cash += x.q * 100; this.say('Rimborsate ' + M.f.n0(x.q) + ' tue obbligazioni ' + b.name + ': ' + M.f.eur(x.q * 100), 'up'); } delete p.pos[b.gid];
+    this.say(c.name + ' ha rimborsato ' + b.name + ' (' + M.f.eur(need) + ')' + msg, 'up'); this.dirty = true;
+  };
+  GP.pbDefault = function (b, why) {
+    const w = this.w, p = this.p, d = w.day, c = this.pbCo(b), L = this.pbActive(b.cid); let claim = 0; for (const x of L) claim += x.units * 100;
+    const rec = c ? M.clamp((Math.max(0, c.cash) + .6 * c.book + 2 * Math.max(0, c.ebA || 0)) / Math.max(1, c.debt), .1, .75) : .1;
+    for (const x of L) { x.def = 1; x.rec = rec; x.px = 100 * rec; w.PX[x.gid] = x.px; w.TR[x.gid] = -.3; w.CPN[x.gid] = 0; w.A[x.gid].rat = 'D'; w.A[x.gid].name = x.name + ' (default)'; x.units = x.units; }
+    const loss = claim * (1 - rec); p.cs = Math.max(300, this.cscore() - 200); p.pbBan = d + M.PB_BAN;
+    if (c) { c.debt = Math.max(0, c.debt - claim); c.bd = 0; c.bdc = 0; for (const z of p.companies) if (z.of === c.id) z.of = 0; }
+    this.say('DEFAULT: ' + (c ? c.name : b.cname) + ' ' + why + '. Gli obbligazionisti recuperano circa il ' + M.f.pc(rec, 0) + '. Perdi la fiducia dei mercati e non potrai emettere per 5 anni', 'dn');
+    if (c && c.hired) { this.ceoFired('default sul debito obbligazionario'); }
+    else if (c) { p.companies = p.companies.filter(x => x !== c); const fine = .25 * loss; p.cash -= fine; this.say('La società ' + c.name + ' passa ai creditori. Garanzie personali escusse: ' + M.f.eur(fine), 'dn'); }
+    this.dirty = true;
+  };
+  /* riacquisto sul mercato da parte della società (con la cassa societaria) */
+  GP.pbBuyback = function (id, units) {
+    const b = this.pbList().find(x => x.id === id), c = b && this.pbCo(b); units = Math.floor(+units); if (!b || !c || b.def || b.done) return { ok: false, msg: 'Titolo non disponibile' };
+    if (!(units >= 1) || units > b.units) return { ok: false, msg: 'Quantità non valida (in circolazione ' + M.f.n0(b.units) + ')' };
+    const cost = units * this.w.PX[b.gid] * 1.004; if (c.cash < cost) return { ok: false, msg: 'La società ha in cassa ' + M.f.eur(c.cash) + ': ne servono ' + M.f.eur(cost) };
+    c.cash -= cost; c.debt -= units * 100; b.units -= units; if (b.units < 1e-9) { b.units = 0; b.done = 1; this.w.A[b.gid].closed = true; this.w.CPN[b.gid] = 0; }
+    this.pbSync(c); this.refreshCompany(c); this.dirty = true; this.say(c.name + ' ha riacquistato ' + M.f.n0(units) + ' obbligazioni per ' + M.f.eur(cost), 'mid'); return { ok: true, cost };
+  };
+  /* ---------- collegamenti con il resto del gioco ---------- */
+  const sp0 = GP.spreadOf; GP.spreadOf = function (g) { return this.pbOf(g) ? .006 : sp0.call(this, g); };
+  const ad0 = GP.advOf0; GP.advOf0 = function (g) { const b = this.pbOf(g); return b ? Math.max(5e4, b.units * 100 * .08) : ad0.call(this, g); };
+  const cs0 = GP.canShort; GP.canShort = function (g) { return this.pbOf(g) ? false : cs0.call(this, g); };
+  const wp = M.World.prototype, bo0 = wp.bondOf, by0 = wp.bondYield;
+  wp.bondOf = function (g) { return (this.pbond && this.pbond[g]) || bo0.call(this, g); };
+  wp.bondYield = function (g) { const b = this.pbond && this.pbond[g]; return b ? (b.def ? 99 : b.yN) : by0.call(this, g); };
+  const sc0 = GP.sellCompany; GP.sellCompany = function (c) { if (c && c.bd > 0) return { ok: false, msg: 'Prima rimborsa o riacquista le obbligazioni in circolazione (' + M.f.eur(c.bd) + ')' }; return sc0.apply(this, arguments); };
+  const wd0 = GP.withdrawCo; GP.withdrawCo = function (c, x) {
+    if (c && c.bd > 0 && !c.listed) { const m = c.m || this.companyMetrics(c), keep = 2 * (m.sal + m.rent + c.mkt + c.rnd) + .25 * c.bd + (c.bdc || 0), mx = Math.max(0, c.cash - keep); if (x > mx + 1) return { ok: false, msg: 'Con obbligazioni in circolazione devi lasciare in cassa 2 mesi di costi, un quarto del debito obbligazionario e un anno di cedole: puoi prelevare al massimo ' + M.f.eur(mx) }; }
+    return wd0.apply(this, arguments);
+  };
+  /* ---------- salvataggio ---------- */
+  const ser0 = GP.serialize;
+  GP.serialize = function () {
+    const s = ser0.call(this); const L = this.p.pbonds; if (!L || !L.length) return s; const o = JSON.parse(s), w = this.w;
+    o.pbs = L.map(b => { const x = w.series(b.gid, M.L), t0 = w.day - x.v.length + 1; return { gid: b.gid, s: t0, v: x.v.map(y => y ? +y.toPrecision(8) : 0) }; }); return JSON.stringify(o);
+  };
+  const lf0 = M.Game.loadFinish;
+  M.Game.loadFinish = function (c) {
+    const G = lf0.call(this, c), w = G.w, L = G.p.pbonds; if (!L || !L.length) return G;
+    for (const b of L) {
+      G.pbReg(b); const sr = (c.o.pbs || []).find(x => x.gid === b.gid);
+      if (sr) { for (let i = 0; i < sr.v.length; i++) w.H[b.gid * M.L + ((sr.s + i) % M.L)] = sr.v[i]; }
+      w.PX[b.gid] = b.px || 100; w.TI[b.gid] = w.PX[b.gid];
+    }
+    for (const co of G.p.companies) G.pbSync(co);
+    G.xoFix(c.o.xo); return G;
+  };
+})();
 /* ============ Mercato Vivo — gestione aziendale più profonda: fornitori e turni, vista per sede, valore dell'AD, espansione ragionata ============ */
 (function () {
   const GP = M.Game.prototype;
@@ -9508,9 +9639,9 @@ function stockMetric(g, k) {
 }
 function listFor(cls) {
   const w = G.w; const out = [];
-  const add = (lo, hi) => { for (let g = lo; g < hi; g++) if (w.A[g] && !(w.fundMap[g] && w.fundMap[g].closed)) out.push(g); };
+  const add = (lo, hi) => { for (let g = lo; g < hi; g++) if (w.A[g] && !w.A[g].closed && !(w.fundMap[g] && w.fundMap[g].closed)) out.push(g); };
   if (cls === 's') { for (let g = 0; g < M.NS; g++) if (w.alive[g]) out.push(g); for (const c of G.p.companies) if (c.listed) out.push(c.gid); }
-  else if (cls === 'c') add(...M.RANGE.C); else if (cls === 'x') add(...M.RANGE.X); else if (cls === 'b') { add(...M.RANGE.B); add(...M.RANGE.G); } else if (cls === 'i') add(...M.RANGE.I); else if (cls === 'y') add(...M.RANGE.Y); else if (cls === 'e') { add(...M.RANGE.E); add(...M.RANGE.Z); add(...M.RANGE.Z3); add(...M.RANGE.Z5); if (M.RANGE.Z7) add(...M.RANGE.Z7); if (M.RANGE.Z8) add(...M.RANGE.Z8); } else if (cls === 'm') { add(...M.RANGE.F); add(...M.RANGE.Z2); add(...M.RANGE.Z4); add(...M.RANGE.Z6); add(...M.RANGE.U); }
+  else if (cls === 'c') add(...M.RANGE.C); else if (cls === 'x') add(M.RANGE.X[0], M.RANGE.X[0] + 60); else if (cls === 'b') { add(...M.RANGE.B); add(...M.RANGE.G); add(M.RANGE.X[0] + 60, M.RANGE.X[1]); } else if (cls === 'i') add(...M.RANGE.I); else if (cls === 'y') add(...M.RANGE.Y); else if (cls === 'e') { add(...M.RANGE.E); add(...M.RANGE.Z); add(...M.RANGE.Z3); add(...M.RANGE.Z5); if (M.RANGE.Z7) add(...M.RANGE.Z7); if (M.RANGE.Z8) add(...M.RANGE.Z8); } else if (cls === 'm') { add(...M.RANGE.F); add(...M.RANGE.Z2); add(...M.RANGE.Z4); add(...M.RANGE.Z6); add(...M.RANGE.U); }
   else if (cls === 'w') for (const g of G.p.watch) if (w.A[g]) out.push(g);
   return out;
 }
@@ -9610,7 +9741,7 @@ function openAsset(g) {
     else if (c === 'p') { const co = G.p.companies.find(x => x.gid === g); h += kv('Capitaliz.', F.big(G.capOfListed(g) * 1e6)) + kv('Tua quota', co ? F.pc((pos ? pos.q : 0) / co.sharesTot, 0) : '-') + kv('1 mese', F.pct(w.ret(g, 21), 1)); }
     else if (fn) h += kv('Commissione', F.n2(fn.ter) + '%') + kv('Rating', stars(fn.stars)) + kv('1 anno', F.pct(w.ret(g, 252), 1)) + kv('Tipo', (fn.kind === 'e' ? 'ETF indicizzato' : 'Gestito') + (fn.dist ? ' · a distribuzione' : ' · ad accumulazione')) + kv('Titoli', fn.mem.length) + kv('Min/Max 1A', F.px(lo) + '–' + F.px(hi));
     h += '</div>';
-    if (a.own && typeof tokAssetRow === 'function') h += tokAssetRow(g);
+    if (a.own && typeof tokAssetRow === 'function') h += tokAssetRow(g); if (a.pb && typeof pbAssetRow === 'function') h += pbAssetRow(g);
     if (fn && (c === 'e' || c === 'm') && typeof amIssuerRow === 'function') h += amIssuerRow(g);
     if (fn && (c === 'e' || c === 'm' || c === 'u') && fn.kind !== 'i') {
       if (fn.dist && M.Res) { const R = M.Res, y = R.yieldOf(w, g), np = R.nextPay(w, g); h += `<div class="card" style="margin:8px 0"><b>💶 Distribuzione ${esc(R.FREQ[fn.dist] || '')}</b><div class="note" style="margin:4px 0 0">Reddito annuo stimato <b>${F.pc(y, 1)}</b>${np ? ' · prossimo stacco tra circa <b>' + np + '</b> giorni' : ''}. ${fn.lastDay ? 'Ultimo stacco: <b>' + F.px(fn.lastDiv) + '</b> per quota (' + M.fmtDate(w.dates[fn.lastDay]).slice(0, 6) + ').' : 'Nessuno stacco finora.'} Quando stacca, il prezzo scende dello stesso importo e la cifra va in cassa al netto delle tasse${pos ? ' (a te: circa <b>' + F.eur(pos.q * (fn.lastDiv || 0)) + '</b> lordi ogni stacco recente)' : ''}.</div></div>`; }
@@ -9760,6 +9891,7 @@ function openCompany(id) {
     h += '\x01gr'; h += `<div class="note" style="margin:0 0 8px">Qui fai crescere l’azienda: automazione, nuove sedi, franchising e amministratore delegato.</div><div class="grid2"><button class="btn ghost" data-cx="auto">Automazione ${c.auto}/5<br><small class="mut">${eur(Math.round(T.start * .25 * (1 + .5 * c.auto) / 1000) * 1000)}</small></button><button class="btn ghost" data-cx="site">Nuova sede (${c.sites}/100)<br><small class="mut">${eur(Math.round(T.start * (1 + .1 * (c.sites - 1)) / 1000) * 1000)}</small></button></div>`;
     h += coFran(c) + (c.hired ? '' : coCeo(c));
     h += '\x01fi'; h += `<div class="note" style="margin:0 0 8px">Prestiti, capitale, quotazione in Borsa e vendita.</div><div class="card"><input class="inp num" id="amt" inputmode="decimal" placeholder="Importo in euro"><div class="grid2" style="margin-top:8px"><button class="btn ghost sm" data-fa="borrow">Prendi prestito</button><button class="btn ghost sm" data-fa="repay">Rimborsa debito</button>${c.listed || c.hired ? '' : '<button class="btn ghost sm" data-fa="inject">Versa capitale</button><button class="btn ghost sm" data-fa="withdraw">Preleva utili</button>'}${c.listed ? '<button class="btn ghost sm" data-fa="buyback">Riacquisto azioni</button>' : ''}</div><div class="note">Credito ancora disponibile: ${eur(G.maxDebt(c))} · tasso ${F.n2(G.w.pol + 3.5)}%</div><div id="m"></div></div>`;
+    h += typeof pbBlock === 'function' ? pbBlock(c) : '';
     if (c.hired) h += `<div class="note">Sei l'amministratore delegato: la società appartiene agli azionisti. Non puoi prelevare cassa, venderla o quotarla; il tuo compito è raggiungere gli obiettivi del CdA.</div>`; else if (!c.listed) { const ip = G.ipoInfo(c); h += `<h3>Quotazione in Borsa</h3><div class="card">${ip.ok ? `<div class="note" style="margin-top:0">Valore stimato ${eur(ip.ev)}. Colloca una quota del capitale per raccogliere liquidità.</div>${exSelectHtml()}<label class="f">Quota collocata: ${F.pc(float, 0)}</label><input type="range" id="fl" min="10" max="49" value="${Math.round(float * 100)}"><button class="btn ac blk" data-ipo>Quota in Borsa</button>` : `<div class="note" style="margin:0">${esc(ip.why)}</div>`}</div>`; h += `<button class="btn ghost blk" data-sellco style="margin-top:8px">Vendi la società (≈ ${eur(G.companyEquity(c) * .92)})</button>`; }
     else h += `<div class="note">Hai il ${F.pc((G.p.pos[c.gid] ? G.p.pos[c.gid].q : 0) / c.sharesTot, 0)} del capitale. La società distribuisce dividendi ogni mese. Per vendere le azioni apri il titolo dal Mercato.</div><button class="btn ghost blk" data-asset="${c.gid}">Apri il titolo</button>`;
     h += '\x01co'; h += corpCompanyHtml(c);
@@ -13069,7 +13201,7 @@ function handle(t) {
   if (d.cjteam !== undefined) { const r = G.ceoTeam(d.cjteam); if (!r.ok) toast(r.msg, true); refresh(true); return; }
   if (d.cjacc !== undefined) { const r = G.ceoAccept(+d.cjacc); if (!r.ok) toast(r.msg, true); refresh(true); return; }
   if (d.newco !== undefined) return openNewCompany(); if (d.newfund !== undefined) return openFundWizard();
-  if (d.newcry !== undefined) return openCryptoWizard(); if (d.mycry !== undefined) return openMyCrypto(); if (d.mgc !== undefined) return openCryptoManage(+d.mgc);
+  if (d.newbond !== undefined) return openBondWizard(+d.newbond); if (d.mgbond !== undefined) return openBondManage(+d.mgbond); if (d.newcry !== undefined) return openCryptoWizard(); if (d.mycry !== undefined) return openMyCrypto(); if (d.mgc !== undefined) return openCryptoManage(+d.mgc);
   if (d.tab) { ui.tab = d.tab; refresh(true); $('#main').scrollTop = 0; return; }
   if (d.agenda !== undefined) { openAgenda(); return; }
   if (d.pana !== undefined) { openPortfolioAnalysis(); return; }
@@ -13239,6 +13371,77 @@ function openCryptoManage(id) {
     if (r && !r.ok) { $('#m', sh.body).innerHTML = `<div class="msg">${esc(r.msg || 'Operazione non riuscita')}</div>`; return true; }
     refresh(true); sh.render(); return true;
   };
+}
+/* ============ Mercato Vivo — obbligazioni societarie: schermate ============ */
+function pbStatus(b) {
+  const w = G.w;
+  if (b.def) return 'in default · recupero ' + F.pc(b.rec || 0, 0);
+  if (b.done) return 'rimborsata';
+  return `${F.big(b.units * 100)} in circolazione · cedola ${F.n2(b.c * 100)}% · scade ${b.my} · prezzo ${F.n2(w.PX[b.gid])}`;
+}
+function pbBlock(c) {
+  if (!G.pbOn || !G.pbOn()) return '';
+  const L = G.pbList().filter(b => b.cid === c.id), d = G.w.day;
+  const ban = G.p.pbBan && G.p.pbBan > d ? `<div class="note" style="color:var(--dn)">⚠ Emissioni bloccate ancora ${Math.ceil((G.p.pbBan - d) / 21)} mesi (default).</div>` : '';
+  let h = `<h3>Obbligazioni</h3><div class="card"><div class="note" style="margin:0 0 8px">Raccogli denaro dal mercato invece che dalle banche. Paghi una cedola ogni anno (pesa sul conto economico) e rimborsi alla scadenza.${c.bd > 0 ? ' In circolazione: <b>' + eur(c.bd) + '</b>, cedole ' + eur(c.bdc || 0) + ' all\'anno.' : ''}</div>${ban}`;
+  h += L.map(b => `<div class="row" style="margin-bottom:6px"><div class="sp"><b>${esc(b.name)}</b> <small class="mut">${esc(b.tk)}</small><div class="note" style="margin:0">${esc(pbStatus(b))}</div></div><button class="btn ghost sm" data-mgbond="${b.id}">Gestisci</button></div>`).join('');
+  h += `<button class="btn ac blk" data-newbond="${c.id}" ${G.p.pbBan > d ? 'disabled' : ''}>＋ Emetti obbligazioni</button></div>`; return h;
+}
+function pbAssetRow(g) {
+  const b = G.pbOf(g); if (!b) return '';
+  const c = G.pbCo(b);
+  return `<div class="card" style="margin:8px 0"><b>📜 Obbligazione di una tua società</b><div class="note" style="margin:4px 0 8px">${esc(b.cname)}: ${esc(pbStatus(b))}. Le cedole le paga la società; se non riesce a pagare o a rimborsare c'è il default.</div>${c ? `<button class="btn ghost sm" data-mgbond="${b.id}">Gestisci l'emissione</button>` : ''}</div>`;
+}
+function openBondWizard(cid) {
+  const c = G.p.companies.find(x => x.id === cid); if (!c) return;
+  const S = { face: String(Math.max(M.PB_MIN, Math.min(2e6, Math.floor(G.maxDebt(c) / 1e4) * 1e4))), tn: 5, cpn: '', auto: true };
+  const num = x => { x = String(x).trim().replace(/\s|€|%/g, ''); const v = pnum(x); return isFinite(v) ? v : 0; };
+  const sh = openSheet('Emetti obbligazioni · ' + esc(c.name), () => {
+    const face = Math.round(num(S.face) / 1e4) * 1e4, T = S.tn; let q = G.pbQuote(c, face, T, 0); if (S.auto) S.cpn = String(q.fair).replace('.', ',');
+    const cpn = num(S.cpn); q = G.pbQuote(c, face, T, cpn);
+    let h = `<div class="note">Il mercato compra se la cedola è in linea con il rendimento richiesto, che dipende da quanto è indebitata la società e dai tassi. Con una cedola più bassa colloca solo una parte.</div>`;
+    h += `<label class="f">Importo da emettere (€, minimo ${F.big(M.PB_MIN)})</label><input class="inp num" id="bf" inputmode="decimal" value="${esc(S.face)}"><div class="note">Debito ancora sostenibile dai conti: ${eur(G.maxDebt(c))}</div>`;
+    h += `<label class="f">Durata</label><div class="chips">${M.PB_TEN.map(t => `<button class="chip ${S.tn === t ? 'on' : ''}" data-bt="${t}">${t} anni</button>`).join('')}</div>`;
+    h += `<label class="f">Cedola annua (%)</label><div class="row" style="gap:8px"><input class="inp num sp" id="bc" inputmode="decimal" value="${esc(S.cpn)}"><button class="btn ghost sm" data-bauto="1">Rendimento di mercato</button></div>`;
+    h += `<div class="card" style="margin-top:10px"><small class="mut">ANTEPRIMA</small><div class="grid3" style="margin-top:6px">${kvh('Rating atteso', q.rat)}${kvh('Rendimento di mercato', F.n2(q.yF) + '%')}${kvh('Domanda', F.n1(q.m) + '×', q.m >= 1 ? 'up' : 'dn')}${kvh('Collocato', F.big(q.placed))}${kvh('Costi', F.big(q.fee))}${kvh('Incasso netto', F.big(q.net))}</div><div class="note">Cedole: <b>${eur(q.cpnYear)}</b> all'anno. Leva dopo l'emissione: ${F.n1(q.lev)}× l'EBITDA. ${q.placed < face ? 'Il mercato non copre tutta l\'offerta: alza la cedola o riduci l\'importo.' : ''}</div></div>`;
+    h += `<div class="note" style="color:var(--dn)">Se la cassa della società resta negativa per due mesi, o alla scadenza non si trovano i soldi per il capitale, è default: perdi la società, rispondi in parte con i tuoi soldi e per 5 anni nessuno ti presta denaro sul mercato.</div>`;
+    h += `<div id="m"></div><button class="btn ac blk" style="margin-top:12px" id="go">Emetti</button>`; return h;
+  }, { after: sh => {
+    const bind = (id, fn) => { const e = $('#' + id, sh.body); if (e) e.addEventListener('change', () => fn(e)); };
+    bind('bf', e => { S.face = e.value; sh.render(); }); bind('bc', e => { S.cpn = e.value; S.auto = false; sh.render(); });
+  } });
+  sh.onAct = t => {
+    const d = t.dataset;
+    if (d.bt) { const e = $('#bf', sh.body); if (e) S.face = e.value; S.tn = +d.bt; sh.render(); return true; }
+    if (d.bauto) { const e = $('#bf', sh.body); if (e) S.face = e.value; S.auto = true; sh.render(); return true; }
+    if (t.id === 'go') {
+      const e = $('#bf', sh.body), k = $('#bc', sh.body); if (e) S.face = e.value; if (k) S.cpn = k.value;
+      const r = G.pbIssue(cid, { face: num(S.face), tn: S.tn, cpn: num(S.cpn) });
+      if (!r.ok) { $('#m', sh.body).innerHTML = `<div class="msg">${esc(r.msg)}</div>`; return true; }
+      toast('Obbligazioni emesse'); sh.close(); { const ts = topSheet(); if (ts && ts.render) ts.render(); } refresh(true); return true;
+    }
+    return false;
+  };
+  return sh;
+}
+function openBondManage(id) {
+  const sh = openSheet('Obbligazioni', () => {
+    const b = G.pbList().find(x => x.id === id); if (!b) return '<div class="note">Titolo non trovato.</div>';
+    const w = G.w, c = G.pbCo(b);
+    let h = `<div class="row"><div class="sp"><div class="hero num">${F.n2(w.PX[b.gid])}</div><div class="note" style="margin:0">${esc(b.name)} · ${esc(b.tk)}</div></div><div style="text-align:right"><b>${b.def ? 'D' : esc(b.rat)}</b><div class="note" style="margin:0">rating all'emissione</div></div></div>`;
+    h += `<div class="grid3" style="margin-top:10px">${kvh('In circolazione', F.big(b.units * 100))}${kvh('Cedola', F.n2(b.c * 100) + '%')}${kvh('Scadenza', b.my + ' (' + F.n1(b.T) + 'A)')}${kvh('Rendimento', b.def ? '—' : F.n2(b.yN) + '%')}${kvh('Cedole annue', F.big(b.units * 100 * b.c))}${kvh('Emesso', F.big(b.face0))}</div>`;
+    h += `<div class="note">${esc(pbStatus(b))}${c ? ' · società ' + esc(c.name) + ', cassa ' + eur(c.cash) : ''}</div><button class="btn ghost sm" data-ast="${b.gid}">Apri la scheda di mercato</button>`;
+    if (!b.def && !b.done && c) {
+      h += `<h3>Riacquisto</h3><div class="card"><div class="row" style="gap:8px"><input class="inp num sp" id="bq" inputmode="decimal" placeholder="Quante obbligazioni (valore nominale 100)"><button class="btn ghost sm" data-bb="1">Riacquista</button></div><div class="note">La società le compra sul mercato al prezzo di oggi (${F.n2(w.PX[b.gid])}) più un piccolo costo, con la propria cassa: così riduci il debito. Se il prezzo è sotto 100 ci guadagni.</div><div id="m"></div></div>`;
+    }
+    return h;
+  });
+  sh.onAct = t => {
+    const d = t.dataset; if (d.ast !== undefined) { sh.close(); openAsset(+d.ast); return true; }
+    if (d.bb) { const x = pnum($('#bq', sh.body).value); if (!x) { toast('Inserisci la quantità', true); return true; } const r = G.pbBuyback(id, x); if (!r.ok) { $('#m', sh.body).innerHTML = `<div class="msg">${esc(r.msg)}</div>`; return true; } sh.render(); { const ts = topSheet(); if (ts && ts.render) ts.render(); } refresh(true); return true; }
+    return false;
+  };
+  return sh;
 }
 </script><script>requestAnimationFrame(function(){setTimeout(function(){var s=document.createElement('script');s.textContent=document.getElementById('mvsrc').textContent;document.body.appendChild(s)},40)})</script>
 </body></html>
