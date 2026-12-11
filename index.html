@@ -287,7 +287,7 @@ M.CM = [
   { n: 'Cacao', tk: 'CACAO', u: 'tonn.', p: 5200, vol: 2.4, b: 0, gl: .8, grp: 2 },
   { n: 'Zucchero', tk: 'ZUCCHERO', u: 'tonn.', p: 520, vol: 1.6, b: .05, gl: .9, grp: 2 }
 ];
-M.VER = 'v3.18.2';
+M.VER = 'v3.18.3';
 M.CT = [
   { cur: 'EUR', n: 'Italia', bn: 'BTP', tkc: 'BTP', off: .15, base: 1.30, vol: 1.0, tn: [2, 5, 10, 30] },
   { cur: 'EUR', n: 'Germania', bn: 'Bund', tkc: 'BUN', off: -.25, base: 0, vol: .5, tn: [2, 5, 10, 30] },
@@ -3440,7 +3440,7 @@ GP.bankCet1 = function (b) { return b.eq() / Math.max(1, this.bankRwa(b)); };
 /* costi e tassi del conto e del deposito titoli: il tasso sulla liquidità è sotto quello della banca centrale e cresce con il saldo */
 GP.bankCostInfo = function () { const it = (this.st.res || 'Italia') === 'Italia', A = this.myAcct(); return { canone: A.canone, bolloConto: it ? 34.2 : 0, bolloTit: it ? .2 : 0, custodia: it ? 0 : .06, minComm: A.mf, comm: A.cm }; };
 GP.bankCosts = function () { this.acctCheck(); // ogni trimestre di borsa (63 giorni): canone conto, bollo/custodia titoli
-  const w = this.w, p = this.p; if (w.day < 1 || w.day % 63 !== 0) return; const I = this.bankCostInfo(); let sec = 0; for (const g in p.pos) { const v = p.pos[g].q * this.px(+g); if (v > 0) sec += v; }
+  const w = this.w, p = this.p; if (w.day < 1 || w.day % 63 !== 0) return; const I = this.bankCostInfo(); let sec = 0; for (const g in p.pos) { if (this.tokOf && this.tokOf(+g)) continue; /* niente bollo sulle proprie cripto (valore di carta) */ const v = p.pos[g].q * this.px(+g); if (v > 0) sec += v; }
   let c = I.canone / 4 + (p.cash > 5000 ? I.bolloConto / 4 : 0) + sec * (I.bolloTit + I.custodia) / 100 / 4; if (!(c > 0)) return;
   p.cash -= c; p.feesPaid = (p.feesPaid || 0) + c; p.bankCostTot = (p.bankCostTot || 0) + c; if (c > 100) this.say('Costi del conto e del deposito titoli: ' + M.f.eur(c), 'mid');
 };
@@ -9234,7 +9234,8 @@ M.Game.prototype.sriW = function (g) { const v = this.sri(g); return v ? ' · ri
     const stress = [0, .2, 1, .3][w.reg] || 0, cov = t.U > 0 ? t.res / t.U : 1;
     t.H = Math.max(0, t.H * .97); t.trust = M.clamp(t.trust + (cov >= .98 ? .002 : cov < .9 ? -.01 : -.002) - (t.pst < .99 ? .02 : 0), .05, 1);
     const y = Math.max(0, w.cashRet || 0); t.res *= 1 + y; t.interest += t.res * y;
-    const mint = t.paused ? 0 : (t.U * (.0007 + .003 * t.H) + 8000 * (1 + 3 * t.H)) * t.trust;
+    const room = Math.max(0, 1 - t.U / (4e6 + 20 * t.mkt)); /* la domanda di una singola stablecoin ha un tetto (cresce con il marketing) */
+    const mint = t.paused ? 0 : (t.U * (.0003 + .003 * t.H) + 2200 * (1 + 3 * t.H)) * t.trust * room;
     const panic = Math.pow(Math.max(0, .95 - cov), 1.5) * .5 + Math.max(0, .98 - t.pst) * 3;
     let red = t.U * (.0006 + .004 * stress + panic) * (1 + .2 * z * z / 4);
     if (red > t.U) red = t.U;
@@ -13142,7 +13143,7 @@ function openMyCrypto() {
   return sh;
 }
 function openCryptoWizard() {
-  const S = { kind: 'tok', name: '', tk: '', S: '100000000', p0: '0,50', liq: '200000', sale: 20, dev: 1, aud: true, mkt: '50000', res0: '500000', rho: 95 };
+  const S = { kind: 'tok', name: '', tk: '', S: '100000000', p0: '0,50', liq: '200000', sale: 20, dev: 1, aud: true, mkt: '50000', res0: '500000', rho: 100 };
   const num = x => { x = String(x).trim().replace(/\s|€/g, ''); const v = /^\d+\.\d{1,2}$/.test(x) ? +x : pnum(x); return isFinite(v) ? v : 0; };
   const sh = openSheet('Lancia una cripto', () => {
     const tok = S.kind === 'tok'; let h = `<div class="seg"><button data-ck="tok" class="${tok ? 'on' : ''}">Token</button><button data-ck="stb" class="${!tok ? 'on' : ''}">Stablecoin</button></div>`;
@@ -13160,7 +13161,7 @@ function openCryptoWizard() {
     } else {
       const rho = S.rho / 100, res0 = num(S.res0);
       h += `<label class="f">Riserva iniziale (€) — diventa le prime monete in tuo possesso</label><input class="inp num" id="cr" inputmode="decimal" value="${esc(S.res0)}">`;
-      h += `<label class="f">Riserva target: ${S.rho}% delle monete emesse</label><input type="range" id="crho" min="50" max="100" step="1" value="${S.rho}"><div class="note" style="${S.rho < 95 ? 'color:var(--dn)' : ''}">${S.rho >= 100 ? 'Riserva piena: sicura, ma guadagni solo gli interessi sulla riserva e una piccola commissione.' : S.rho >= 95 ? 'Riserva alta: regge anche in periodi difficili. Incassi gli interessi e una piccola commissione.' : S.rho >= 90 ? 'Rischio medio: in una crisi di mercato la corsa ai rimborsi può esaurire la riserva.' : 'Rischio alto: con una riserva così bassa basta un po\' di panico per perdere l\'aggancio. La parte non coperta la incassi subito, ma è un debito verso chi possiede le monete.'}</div>`;
+      h += `<label class="f">Riserva target: ${S.rho}% delle monete emesse</label><input type="range" id="crho" min="50" max="100" step="1" value="${S.rho}"><div class="note" style="${S.rho < 95 ? 'color:var(--dn)' : ''}">${S.rho >= 100 ? 'Riserva piena: sicura, ma guadagni solo gli interessi sulla riserva e una piccola commissione.' : S.rho >= 95 ? 'Riserva alta: regge solo se controlli la copertura e versi altra riserva quando scende (con le sole riserve iniziali, in qualche mese può esaurirsi). Incassi gli interessi e una piccola commissione.' : S.rho >= 90 ? 'Rischio medio: in una crisi di mercato la corsa ai rimborsi può esaurire la riserva.' : 'Rischio alto: con una riserva così bassa basta un po\' di panico per perdere l\'aggancio. La parte non coperta la incassi subito, ma è un debito verso chi possiede le monete.'}</div>`;
       h += `<label class="f">Marketing di lancio (€)</label><input class="inp num" id="cm" inputmode="decimal" value="${esc(S.mkt)}">`;
       h += `<div class="card" style="margin-top:10px"><small class="mut">RIEPILOGO</small><div class="note">Costo per te: <b>${eur(M.STB_LEGAL + num(S.mkt) + res0)}</b> (licenza ${eur(M.STB_LEGAL)}, marketing e riserva). La riserva è tua finché non viene riscattata; fa parte del tuo patrimonio al netto delle monete emesse.</div></div>`;
     }
@@ -13198,14 +13199,14 @@ function openCryptoManage(id) {
       h += `<div class="row" style="gap:8px;margin-top:8px"><button class="btn ac sm" data-ast="${t.gid}">Compra / vendi</button></div>`;
       h += `<h3>Marketing</h3><div class="row" style="gap:8px"><input class="inp num sp" id="mk" inputmode="decimal" placeholder="Budget in € (min 10.000)"><button class="btn sm" data-cact="mk">Lancia campagna</button></div><div class="note">Fa salire l'entusiasmo per qualche settimana; poi svanisce.</div>`;
       h += `<h3>Liquidità del pool</h3><div class="row" style="gap:8px"><input class="inp num sp" id="la" inputmode="decimal" placeholder="€ da aggiungere (con altrettante monete)"><button class="btn sm" data-cact="la">Aggiungi</button></div>`;
-      h += `<div class="row" style="gap:8px;margin-top:8px"><select class="inp sp" id="lr"><option value="10">Ritira il 10%</option><option value="25">Ritira il 25%</option><option value="50">Ritira il 50%</option></select><button class="btn ghost sm" data-cact="lr">Ritira</button></div><div class="note">⚠ Ritirare il 40% o più della liquidità, o vendere oltre il 15% delle monete in un mese, è considerato una truffa: multa del 10% dei proventi, fiducia azzerata e nessun nuovo lancio per 2 anni.</div>`;
+      h += `<div class="row" style="gap:8px;margin-top:8px"><select class="inp sp" id="lr"><option value="10">Ritira il 10%</option><option value="25">Ritira il 25%</option><option value="50">Ritira il 50%</option></select><button class="btn ghost sm" data-cact="lr">Ritira</button></div><div class="note">⚠ Estrarre dal pool più del 35% del suo massimo in un mese (ritiri o vendite delle tue monete), o vendere oltre il 15% delle monete, è considerato una truffa: multa del 10% dei proventi, fiducia azzerata e nessun nuovo lancio per 2 anni.</div>`;
     } else {
       const cov = t.U > 0 ? t.res / t.U : 1;
       h += `<div class="grid3">${kvh('Prezzo', F.px(P))}${kvh('In circolazione', F.big(t.U))}${kvh('Riserva', F.big(t.res))}${kvh('Copertura', F.pc(cov, 1))}${kvh('Commissioni', F.big(t.fees))}${kvh('Fiducia', F.pc(t.trust, 0))}</div>`;
       h += t.collapsed ? `<div class="note" style="color:var(--dn)">Ha perso l'aggancio: le riserve non sono bastate. Il progetto è chiuso e il buco di riserva è rimasto a tuo carico.</div>` : `<div class="note" style="${cov < .95 ? 'color:var(--dn)' : ''}">${cov >= .97 ? 'Copertura solida.' : cov >= .9 ? 'Copertura sotto il 97%: se il mercato va in crisi rischi la corsa ai rimborsi.' : '⚠ Copertura bassa: la corsa ai rimborsi può esaurire la riserva. Aggiungi riserva subito.'} Obiettivo ${F.pc(t.rho, 0)} · interessi maturati sulla riserva ${F.big(t.interest)}.</div>`;
       if (!t.collapsed) {
         h += `<div class="row" style="gap:8px;margin-top:8px"><button class="btn ac sm" data-ast="${t.gid}">Compra / vendi</button><button class="btn ghost sm" data-cact="pz">${t.paused ? 'Riprendi emissione' : 'Sospendi emissione'}</button></div>`;
-        h += `<h3>Riserva target</h3><label class="f">${F.pc(t.rho, 0)} delle monete emesse</label><input type="range" id="sr" min="50" max="100" step="1" value="${Math.round(t.rho * 100)}"><button class="btn sm" data-cact="sr" style="margin-top:6px">Applica</button><div class="note">Alzandola servono contanti subito per integrare la riserva; abbassandola l'eccedenza torna a te e il rischio sale.</div>`;
+        h += `<h3>Riserva target</h3><label class="f">${F.pc(t.rho, 0)} delle monete emesse</label><input type="range" id="sr" min="50" max="100" step="1" value="${Math.round(t.rho * 100)}"><button class="btn sm" data-cact="sr" style="margin-top:6px">Applica</button><div class="note">Alzandola servono contanti subito per integrare la riserva; abbassandola l'eccedenza torna a te, il rischio sale e se la stablecoin crolla il buco di riserva resta a tuo carico.</div>`;
         h += `<h3>Riserva</h3><div class="row" style="gap:8px"><input class="inp num sp" id="sa" inputmode="decimal" placeholder="€ da versare"><button class="btn sm" data-cact="sa">Versa</button></div><div class="row" style="gap:8px;margin-top:8px"><input class="inp num sp" id="sw" inputmode="decimal" placeholder="€ da prelevare (solo oltre il 100%)"><button class="btn ghost sm" data-cact="sw">Preleva</button></div>`;
         h += `<h3>Marketing</h3><div class="row" style="gap:8px"><input class="inp num sp" id="mk" inputmode="decimal" placeholder="Budget in € (min 10.000)"><button class="btn sm" data-cact="mk">Lancia campagna</button></div>`;
       }
