@@ -287,7 +287,7 @@ M.CM = [
   { n: 'Cacao', tk: 'CACAO', u: 'tonn.', p: 5200, vol: 2.4, b: 0, gl: .8, grp: 2 },
   { n: 'Zucchero', tk: 'ZUCCHERO', u: 'tonn.', p: 520, vol: 1.6, b: .05, gl: .9, grp: 2 }
 ];
-M.VER = 'v3.18.3';
+M.VER = 'v3.19';
 M.CT = [
   { cur: 'EUR', n: 'Italia', bn: 'BTP', tkc: 'BTP', off: .15, base: 1.30, vol: 1.0, tn: [2, 5, 10, 30] },
   { cur: 'EUR', n: 'Germania', bn: 'Bund', tkc: 'BUN', off: -.25, base: 0, vol: .5, tn: [2, 5, 10, 30] },
@@ -3374,6 +3374,21 @@ GP.closeFund = function (gid) {
   this.w.extra = this.w.extra.filter(e => e.gid !== gid); const i = this.w.funds.indexOf(f); if (i >= 0) this.w.funds.splice(i, 1); this.w.A[gid].closed = true; this.amStaffPenalty();
   this.say('Chiuso il fondo ' + f.name + ': gli investitori vengono rimborsati', 'mid'); return { ok: true };
 };
+/* modifica del TER di un fondo esistente: una volta ogni 12 mesi, tra il minimo del prodotto e 2,5%; vale da subito, la storia della quota non cambia */
+M.TER_WAIT = 252;
+GP.terRange = function (gid) { const f = this.w.fundMap[gid]; if (!f) return null; return { min: this.terMin(f.kind, f.kind === 'e' ? 'etf' : f.prod, f.repl), max: 2.5 }; };
+GP.terWait = function (gid) { const f = this.w.fundMap[gid]; return f && f.terD !== undefined ? Math.max(0, f.terD + M.TER_WAIT - this.w.day) : 0; };
+GP.fundSetTer = function (gid, ter) {
+  const a = this.p.am, d = a && a.fd[gid], f = this.w.fundMap[gid]; if (!d || !f || f.closed) return { ok: false, msg: 'Prodotto non disponibile' };
+  const R = this.terRange(gid); ter = Math.round(+ter * 100) / 100; if (!(ter > 0)) return { ok: false, msg: 'Inserisci un TER valido' };
+  if (ter < R.min - 1e-9) return { ok: false, msg: 'Il TER minimo per questo prodotto è ' + M.f.n2(R.min) + '%' }; if (ter > R.max + 1e-9) return { ok: false, msg: 'Il TER massimo è ' + M.f.n2(R.max) + '%' };
+  const wt = this.terWait(gid); if (wt > 0) return { ok: false, msg: 'Puoi cambiare il TER una volta ogni 12 mesi: tra ' + Math.ceil(wt / 21) + ' mesi' };
+  const old = f.ter; if (Math.abs(ter - old) < .005) return { ok: false, msg: 'Il TER è già ' + M.f.n2(old) + '%' };
+  const cap = f.prod === 'fp' || f.prod === 'ul' || f.prod === 'gs' || f.prod === 'hdg' || f.prod === 'peq'; let msg;
+  if (ter > old) { const out = d.aum * Math.min(.08, .06 * (ter - old)) * (cap ? .35 : 1); d.aum = Math.max(0, d.aum - out); d.flows -= out; d.tbl = 0; msg = 'TER di ' + f.name + ' alzato al ' + M.f.n2(ter) + '%: alcuni risparmiatori escono (' + M.f.eur(out) + ')'; }
+  else { d.tbl = 63; d.tbm = Math.min(.6, 1.5 * (old - ter) / old) * (cap ? .35 : 1); msg = 'TER di ' + f.name + ' ridotto al ' + M.f.n2(ter) + '%: la raccolta aumenterà nelle prossime settimane'; }
+  f.ter = ter; f.terD = this.w.day; this.say(msg, ter > old ? 'dn' : 'up'); this.dirty = true; return { ok: true };
+};
 GP.fundSeed = function (gid, delta) { const a = this.p.am, d = a.fd[gid]; if (!d) return { ok: false }; if (delta > 0) { if (a.cash - delta < 40000) return { ok: false, msg: 'Cassa insufficiente' }; a.cash -= delta; d.seedU += delta / this.px(gid); d.aum += delta; } else { const x = Math.min(-delta, d.seedU * this.px(gid)); a.cash += x; d.seedU -= x / this.px(gid); d.aum = Math.max(0, d.aum - x); } this.dirty = true; return { ok: true }; };
 GP.manualRule = function (list, cashW) { let b = 0, t = 0; for (const x of list) { t += x.w; if (M.cls(x.g) === 'b') b += x.w; } t += cashW || 0; b = t ? b / t : 0; return b > .65 ? { cls: 'b', ct: [0, 1, 2, 3], tn: [5, 10] } : b > .15 ? { mix: [{ w: 1, rule: { cash: true } }] } : { u: 'all', n: Math.max(5, list.length), by: 'cap' }; };
 GP.editFundWeights = function (gid, list, cashW, riskT) {
@@ -3408,6 +3423,7 @@ GP.amDay = function () {
       if (f.prod === 'ul' || f.prod === 'gs') { const px = w.PX[g]; d.pk = Math.max(d.pk || 100, px); if (f.prod === 'ul') xc += aum0 * .0035 / 252 * Math.min(.5, Math.max(0, 1 - px / d.pk)); if (prop < 0) { const pen = -prop * (f.prod === 'ul' ? .025 : .015); rev += pen; d.fees += pen; } }
     }
     if (cap && f.prod === 'gs' && f.gap > 0) xc += aum0 * f.gap; // minimo garantito: la differenza la copre la compagnia
+    if (d.tbl > 0) { d.tbl--; if (nm > 0) nm *= 1 + d.tbm; } // dopo un ribasso del TER la raccolta cresce per qualche settimana
     const fl = nm + prop; d.aum = Math.max(0, d.aum + fl); d.flows += fl;
   }
   a.cash += rev - cost - xc; a.acc.rev += rev; a.acc.cost += cost + xc;
@@ -3502,7 +3518,7 @@ const rd = (x, n) => { const k = Math.pow(10, n || 4); return Math.round(x * k) 
 GP.serialize = function () {
   const w = this.w, p = this.p; const uf = [];
   const saveSeries = g => { const s = w.series(g, M.L); const t0 = w.day - s.v.length + 1; return { s: t0, v: s.v.map(x => x ? +x.toPrecision(8) : 0) }; /* cifre significative: i valori piccoli (quota da 1 €, cripto a prezzo minuscolo) non si perdono */ };
-  for (const f of w.funds) if (f.owner === 'player') uf.push({ gid: f.gid, kind: f.kind, name: f.name, tk: f.tk, ter: f.ter, rule: f.rule, desc: f.desc, mem: f.mem, w: Array.from(f.w, x => rd(x, 6)), cashW: rd(f.cashW, 6), born: f.born, stars: f.stars, perf: f.perf || 0, manual: !!f.manual, alpha: f.alpha, closed: !!f.closed, riskT: f.riskT, repl: f.repl, tix: f.tix, cp: f.cp, cpHit: f.cpHit, cpLoss: f.cpLoss, cpSt: f.cpSt, orph: f.orph || 0, orphFirm: f.orphFirm, prod: f.prod, ent: f.ent, blk: f.blk, sm: f.sm, gfl: f.gfl, gar: f.gar, ser: saveSeries(f.gid) });
+  for (const f of w.funds) if (f.owner === 'player') uf.push({ gid: f.gid, kind: f.kind, name: f.name, tk: f.tk, ter: f.ter, rule: f.rule, desc: f.desc, mem: f.mem, w: Array.from(f.w, x => rd(x, 6)), cashW: rd(f.cashW, 6), born: f.born, stars: f.stars, perf: f.perf || 0, manual: !!f.manual, alpha: f.alpha, closed: !!f.closed, riskT: f.riskT, repl: f.repl, tix: f.tix, cp: f.cp, cpHit: f.cpHit, cpLoss: f.cpLoss, cpSt: f.cpSt, orph: f.orph || 0, orphFirm: f.orphFirm, prod: f.prod, ent: f.ent, blk: f.blk, sm: f.sm, gfl: f.gfl, gar: f.gar, terD: f.terD, ser: saveSeries(f.gid) });
   const lst = p.companies.filter(c => c.listed).concat((p.hold || []).filter(h => h.listed)).map(c => ({ gid: c.gid, tk: w.A[c.gid].tk, ser: saveSeries(c.gid) }));
   const pc = JSON.parse(JSON.stringify(p, (k, v) => (k === 'm' ? undefined : v)));
   if (pc.bank) { delete pc.bank.eq; }
@@ -3528,7 +3544,7 @@ M.Game.loadFinish = function (c) {
   const restoreSeries = (g, ser) => { for (let i = 0; i < ser.v.length; i++) { const t = ser.s + i; w.H[g * M.L + (t % M.L)] = ser.v[i]; } w.PX[g] = ser.v[ser.v.length - 1]; w.TI[g] = w.PX[g]; };
   for (const u of o.uf) {
     const f = w.mkFund(u.gid, { kind: u.kind, name: u.name, tk: u.tk, ter: u.ter, rule: u.rule, desc: u.desc, owner: 'player' });
-    f.mem = u.mem; f.w = Float64Array.from(u.w); f.cashW = u.cashW; f.born = u.born; f.stars = u.stars; f.perf = u.perf; f.manual = !!u.manual; if (u.blk) f.blk = u.blk; f.alpha = u.alpha; f.closed = u.closed; if (u.riskT !== undefined && u.riskT !== null) f.riskT = u.riskT; f.ter = Math.max(f.ter, G.terMin(f.kind, u.prod === 'etf' ? 'etf' : u.prod, u.repl)); if (u.repl) { f.repl = u.repl; f.tix = u.tix; f.cp = u.cp; f.cpHit = u.cpHit; f.cpLoss = u.cpLoss; f.cpSt = u.cpSt; } if (u.orph) { f.orph = 1; f.orphFirm = u.orphFirm; } if (u.prod) { f.prod = u.prod; f.ent = u.ent; } if (u.sm !== undefined) f.sm = u.sm; if (u.gfl !== undefined) f.gfl = u.gfl; if (u.gar) f.gar = u.gar; restoreSeries(u.gid, u.ser);
+    f.mem = u.mem; f.w = Float64Array.from(u.w); f.cashW = u.cashW; f.born = u.born; f.stars = u.stars; f.perf = u.perf; f.manual = !!u.manual; if (u.blk) f.blk = u.blk; f.alpha = u.alpha; f.closed = u.closed; if (u.riskT !== undefined && u.riskT !== null) f.riskT = u.riskT; f.ter = Math.max(f.ter, G.terMin(f.kind, u.prod === 'etf' ? 'etf' : u.prod, u.repl)); if (u.repl) { f.repl = u.repl; f.tix = u.tix; f.cp = u.cp; f.cpHit = u.cpHit; f.cpLoss = u.cpLoss; f.cpSt = u.cpSt; } if (u.orph) { f.orph = 1; f.orphFirm = u.orphFirm; } if (u.prod) { f.prod = u.prod; f.ent = u.ent; } if (u.sm !== undefined) f.sm = u.sm; if (u.gfl !== undefined) f.gfl = u.gfl; if (u.gar) f.gar = u.gar; if (u.terD !== undefined) f.terD = u.terD; restoreSeries(u.gid, u.ser);
     if (u.closed) { const i = w.funds.indexOf(f); if (i >= 0) w.funds.splice(i, 1); w.A[u.gid].closed = true; }
     else { const gid = u.gid; w.extra.push({ gid, step(wd) { const ff = wd.fundMap[gid]; if (!ff || ff.closed) return; wd.stepFund(ff); if (!ff.manual && wd.day > ff.born && (wd.day - ff.born) % 63 === 0) wd.rebalance(ff); } }); }
   }
@@ -9921,6 +9937,7 @@ function openFund(gid) {
     else { const idx = f.mem.map((m, i) => i).sort((x, y) => f.w[y] - f.w[x]), rowF = i => `<button class="li" data-asset="${f.mem[i]}"><div class="t"><b>${esc(w.A[f.mem[i]].name)}</b></div><div class="p num">${F.pc(f.w[i], 1)}</div></button>`; h += `<div class="card list" style="padding:2px 12px">${idx.slice(0, 12).map(rowF).join('')}${idx.length > 12 ? `<details><summary style="padding:10px 0;cursor:pointer"><b>Altri ${idx.length - 12} titoli</b> · ${F.pc(idx.slice(12).reduce((q, i) => q + f.w[i], 0), 1)} — tocca per vederli tutti</summary>${idx.slice(12).map(rowF).join('')}</details>` : ''}${f.cashW > .001 ? `<div class="li"><div class="t"><b>Liquidità</b></div><div class="p num">${F.pc(f.cashW, 1)}</div></div>` : ''}</div>${f.blk && f.owner === 'player' && !f.orph ? '<button class="btn ac blk sm" data-editblk>⚖ Modifica i blocchi</button> ' : ''}${'<button class="btn ghost blk sm" data-editw>Modifica la composizione a mano</button>'}${f.kind === 'e' && !f.manual ? '<div class="note">Finché non la modifichi, l\'ETF segue la sua regola e si ribilancia ogni trimestre. Dopo una modifica manuale la gestisci tu.</div>' : f.manual ? '<div class="note">Composizione gestita a mano: non si ribilancia da sola.</div>' : ''}`; }
     if (!S.edit) h += expoHtml(gid);
     h += amFundSources(gid);
+    { const R = G.terRange(gid), wt = G.terWait(gid); h += `<h3>Costi (TER)</h3><div class="card"><div class="row"><div class="sp"><b class="num">${F.n2(f.ter)}%</b> all'anno</div><small class="mut">min ${F.n2(R.min)}% · max ${F.n2(R.max)}%</small></div><div class="row" style="gap:8px;margin-top:8px"><input class="inp num sp" id="terv" inputmode="decimal" placeholder="Nuovo TER %" ${wt > 0 ? 'disabled' : ''}><button class="btn ghost sm" data-ter="1" ${wt > 0 ? 'disabled' : ''}>Modifica</button></div><div class="note">${wt > 0 ? 'Prossima modifica possibile tra ' + Math.ceil(wt / 21) + ' mesi.' : 'Si può cambiare una volta ogni 12 mesi. Vale da subito, la storia della quota non cambia. Alzarlo fa uscire alcuni risparmiatori, abbassarlo attira nuova raccolta per qualche settimana.'}</div></div>`; }
     h += `<h3>Capitale proprio nel prodotto</h3><div class="card"><div class="row"><input class="inp num sp" id="sdamt" inputmode="decimal" placeholder="Importo €"><button class="btn ghost sm" data-sd="1">Aggiungi</button><button class="btn ghost sm" data-sd="-1">Ritira</button></div><div id="m2"></div></div><button class="btn ghost blk dn" data-closef style="margin-top:8px;color:var(--dn)">Chiudi il prodotto</button>`;
     return h;
   }, { wide: true, after: sh => { const w = G.w; const ser = w.series(gid, S.range); mountChart($('#a-ch', sh.body), ser.v, ser.d, { fv: F.n2, id: 'f' }); if (S.edit) wBind(sh, () => wCtx(S, 'edit', 'cash')); } });
@@ -9933,6 +9950,7 @@ function openFund(gid) {
     if (d.eqe !== undefined) { const n = S.edit.length; if (n) { S.cash = 0; S.edit.forEach(x => x.w = 1 / n); } sh.render(); return true; }
     if (d.addh !== undefined) { pickAsset(gs => { for (const g of gs) if (!S.edit.find(x => x.g === g)) S.edit.push({ g, w: 0 }); sh.render(); }, true, S.edit.map(x => x.g)); return true; }
     if (d.savew !== undefined) { const r = G.editFundWeights(gid, S.edit.filter(x => x.w > 0), S.cash, S.riskDecl); if (!r.ok) { $('#m', sh.body).innerHTML = `<div class="msg">${esc(r.msg)}</div>`; return true; } S.edit = null; toast('Composizione aggiornata'); sh.render(); return true; }
+    if (d.ter) { const x = pnum($('#terv', sh.body).value); if (!x) { toast('Inserisci il nuovo TER', true); return true; } if (res(G.fundSetTer(gid, x), 'TER aggiornato')) sh.render(); return true; }
     if (d.sd) { const x = pnum($('#sdamt', sh.body).value); if (!x) { toast('Inserisci un importo', true); return true; } if (res(G.fundSeed(gid, +d.sd * x))) sh.render(); return true; }
     if (d.closef !== undefined) { if (t.dataset.sure) { G.closeFund(gid); sh.close(); refresh(true); } else { t.dataset.sure = 1; t.textContent = 'Tocca di nuovo per confermare la chiusura'; } return true; }
     return false;
