@@ -293,7 +293,11 @@ M.CM = [
   { n: 'Cacao', tk: 'CACAO', u: 'tonn.', p: 5200, vol: 2.4, b: 0, gl: .8, grp: 2 },
   { n: 'Zucchero', tk: 'ZUCCHERO', u: 'tonn.', p: 520, vol: 1.6, b: .05, gl: .9, grp: 2 }
 ];
-M.VER = 'v3.27';
+M.VER = 'v3.28';
+/* ext 47: compensazione strutturale dei rendimenti medi per settore e regione (annua, in punti), misurata su 16 partite x 20 anni.
+   Il ciclo di settore (M.sectTr) resta: alcuni settori possono battere gli altri per anni, ma nel lungo periodo non hanno più un vantaggio fisso. */
+M.SECA47 = [-.027, .006, .007, -.016, .031, .016, .026, .012, .021, .026, .025]; /* tec fin san ene cic dif ind mat uti imm tel */
+M.REGA47 = [.011, 0, .011, .002, -.026]; /* ita eur usa asi em */
 M.CT = [
   { cur: 'EUR', n: 'Italia', bn: 'BTP', tkc: 'BTP', off: .15, base: 1.30, vol: 1.0, tn: [2, 5, 10, 30] },
   { cur: 'EUR', n: 'Germania', bn: 'Bund', tkc: 'BUN', off: -.25, base: 0, vol: .5, tn: [2, 5, 10, 30] },
@@ -1903,6 +1907,7 @@ W.step = function () {
     let base = this.beta[i] * rm + this.gam[i] * rs[this.sec[i]] + rr[this.reg_[i]] + this.ivol[i] * ivk * vs * r.ftc() + (this.xv[i] - 1) * (this.beta[i] * this.msh + rr[this.reg_[i]]);
     const fair = this.eps[i] * this.peT[i] * vf; const lg = Math.log(p0 / fair); let a = (this.ext >= 39 ? -.00018 : -.00012) * lg - (lg > .5 ? .0002 * (lg - .5) : lg < -.5 ? .0002 * (lg + .5) : 0); a = a > .0006 ? .0006 : a < -.0006 ? -.0006 : a; base += a + (this.pay[i] / (this.peT[i] * vf) + M.SECT[this.sec[i]].g + this.gt[i] + this.gx[i]) / 252; if ((i + d) % 5 === 0) { const S0 = M.SECT[this.sec[i]].pe * this.pem[i]; this.peT[i] = M.clamp(this.peT[i] + .004 * (p0 / (this.eps[i] * vf) - this.peT[i]) + .004 * (this.peB[i] - this.peT[i]), .5 * S0, 2.6 * S0); }
     if (this.ext >= 33) { const iv = this.ivol[i] * ivk * vs; base += (M.K33 === undefined ? 1.6 : M.K33) * iv * iv; } /* compensa il costo della volatilità propria: senza, il titolo mediano perdeva ~7 punti l'anno contro l'indice */
+    if (this.ext >= 47) base += (M.SECA47[this.sec[i]] + M.REGA47[this.reg_[i]]) / 252;
     base += this.crowd[i] - .2 * this.tail[i]; this.crowd[i] = 0; this.tail[i] *= .8;
     base = M.clamp(base, -.25, .35);
     let jmp = JUMP[i];
@@ -2852,7 +2857,7 @@ M.taxOf = function (c) { return M.TAXC[c] || [.2, .2, .2, .25]; };
 
 M.Game = function (st, noSetup) {
   this.st = Object.assign({ seed: 1, level: 1, role: 'trader', years: 3, tax: true, maxLev: 3, name: 'Tu', scen: '' }, st);
-  if (this.st.ext === undefined && !noSetup) this.st.ext = 46;
+  if (this.st.ext === undefined && !noSetup) this.st.ext = 47;
   if (this.st.res === undefined) this.st.res = 'Italia'; this.applyTax();
   this.w = new M.World(this.st.seed, this.st.level, this.st.scen, this.st.ext, this.st.sz); M.refV = .25; M.refV64 = .2;
   this.w.mev = this.st.mev === undefined ? 1 : this.st.mev;
