@@ -244,6 +244,12 @@ M.SECT = [
   { k: 'imm', n: 'Immobiliare', beta: .90, sv: .70, pe: 17, g: .035, pay: .80, rate: -3.0, oil: 0, w: .06 },
   { k: 'tel', n: 'Telecomunicazioni', beta: .70, sv: .55, pe: 15, g: .03, pay: .65, rate: -1.0, oil: 0, w: .04 }
 ];
+/* ext 46: pesi di estrazione dei settori tarati sul numero di società MSCI ACWI (sulle borse con sw=1; le borse con sw propri deviano di poco) */
+M.SECW46 = { tec: 0.1290, fin: 0.1693, san: 0.0700, ene: 0.0383, cic: 0.1054, dif: 0.0669, ind: 0.1760, mat: 0.0834, uti: 0.0612, imm: 0.0453, tel: 0.0600 };
+/* ext 46: ritocchi di composizione per borsa dove i dati disponibili (US: Health Care >900 società al Nasdaq; Borsa Italiana: finanza ~16%, utility ~4%) la discostano dal gioco */
+M.SWADJ46 = { nq: { tec: .78, fin: 1.7, san: 1.65 }, ny: { tec: 1.35, san: 1.4 }, mi: { fin: .82, uti: .55 }, at: { fin: .55 }, bud: { fin: .7 } };
+/* ext 46: parametri di riequilibrio del mercato (sostegno sotto il trend, freno ai crolli, volatilità) */
+M._K46 = { lo: .0007, loMax: .0030, ddT: .22, dd: .0045, ddMax: .0035, sg: 1.04, hi: .0020, hiMax: .0055, upT: .14, up: .0075, upMax: .0055, dr: 0, tr: .00037 };
 M.SUBS = [
   ['Hardware e tecnologie', 'Sistemi e servizi IT', 'Software', 'Semiconduttori'],
   ['Banche', 'Servizi finanziari', 'Assicurazioni', 'Asset management e mercati dei capitali'],
@@ -287,7 +293,7 @@ M.CM = [
   { n: 'Cacao', tk: 'CACAO', u: 'tonn.', p: 5200, vol: 2.4, b: 0, gl: .8, grp: 2 },
   { n: 'Zucchero', tk: 'ZUCCHERO', u: 'tonn.', p: 520, vol: 1.6, b: .05, gl: .9, grp: 2 }
 ];
-M.VER = 'v3.22';
+M.VER = 'v3.27';
 M.CT = [
   { cur: 'EUR', n: 'Italia', bn: 'BTP', tkc: 'BTP', off: .15, base: 1.30, vol: 1.0, tn: [2, 5, 10, 30] },
   { cur: 'EUR', n: 'Germania', bn: 'Bund', tkc: 'BUN', off: -.25, base: 0, vol: .5, tn: [2, 5, 10, 30] },
@@ -517,7 +523,14 @@ const SUBR = [
 ];
 const SUBD = [1, 1, 2, 0, 0, 0, 0, 0, 0, 3, 0];
 M.subOf = function (sec, word) { const w = String(word || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, ''); for (const [k, re] of SUBR[sec]) if (re.test(w)) return k; return SUBD[sec]; };
-const WD = {}; for (const k in WDS) WD[k] = WDS[k].split('|').map(s => s.split(','));
+/* ext 45: riequilibrio dei micro-settori. Moltiplicatori di probabilità per sottosettore (stesso numero di estrazioni dell'rng di prima: cambiano solo le parole scelte) */
+const SUBMUL = [[1.45, .55, 1.3, 1.35], [.35, 1.9, 2.1, 2.2], [1, 1, 1, 1], [1, 1, 1, 1.6], [1.3, 1, 1, 1], [1, 1, 1, 1], [.67, 4, .78, 1], [.75, 1.3, 1.3, 1.2], [.6, 2, 1.5, 1], [8, 9, 1, .4], [1, 1, 5, .9]];
+/* ext 46: quote dei micro-settori sul totale del settore (per numero di società), tradotte dai pesi GICS MSCI ACWI. Peso per parola = quota / n. parole del sottosettore */
+M.SUBT46 = [[33, 15, 30, 22], [40, 18, 24, 18], [36, 16, 22, 26], [22, 22, 46, 10], [32, 22, 20, 26], [38, 18, 20, 24], [36, 10, 28, 26], [24, 36, 28, 12], [22, 8, 58, 12], [20, 15, 30, 35], [22, 30, 12, 36]];
+M.FB46 = [[['Electronics', 'Hardware'], ['Systems', 'Consulting'], ['Software'], ['Semiconductor']], [['Bank'], ['Financial', 'Finance'], ['Insurance'], ['Capital']], [['Pharma'], ['Biotech'], ['Health'], ['Diagnostics']], [['Energy'], ['Petroleum'], ['Oil & Gas'], ['Renewables']], [['Retail'], ['Motors'], ['Brands'], ['Travel']], [['Foods'], ['Beverages'], ['Consumer Products'], ['Stores']], [['Machinery'], ['Defense', 'Aerospace'], ['Logistics'], ['Engineering', 'Construction']], [['Metals'], ['Chemicals'], ['Mining'], ['Paper']], [['Utilities'], ['Water'], ['Power'], ['Gas Networks']], [['Offices', 'Commercial'], ['Residential'], ['Land'], ['REIT']], [['Communications'], ['Media'], ['Wireless'], ['Telecom']]];
+M.pickWordW46 = function (r, L, sec, lang) { const T = M.SUBT46[sec]; let u = r.u() * 100, k = 0; for (; k < 3; k++) { if (u < T[k]) break; u -= T[k]; } let C = L.filter(x => M.subOf(sec, x) === k); if (!C.length) C = M.FB46[sec][k]; return C[Math.min(C.length - 1, Math.floor(u / T[k] * C.length))]; };
+M.pickWordW = function (r, L, sec, lang) { if (M._nv46) return M.pickWordW46(r, L, sec, lang); const m = SUBMUL[sec] || [1, 1, 1, 1]; let t = 0; const w = L.map(x => { const v = m[M.subOf(sec, x)] || 1; t += v; return v; }); let u = r.u() * t; for (let i = 0; i < L.length; i++) { if (u < w[i]) return L[i]; u -= w[i]; } return L[L.length - 1]; };
+const WD = {}; for (const k in WDS) WD[k] = WDS[k].split('|').map(s => s.split(',')); M._WD = WD;
 // prefissi per le borse di lingua inglese e mix linguistici
 const PFX = { ny: ['American', 'United', 'National', 'First', 'Pacific', 'Atlantic', 'Liberty', 'Summit', 'Pioneer', 'Heritage', 'Continental', 'Frontier'], nq: ['Digital', 'Quantum', 'Nova', 'Vertex', 'Apex', 'Cloud', 'Bright', 'Next'], ln: ['British', 'Royal', 'Northern', 'Thames', 'Albion', 'Anglo', 'Caledonian', 'Sterling', 'Wessex', 'Mercia'], to: ['Canadian', 'Northern', 'Maple', 'Great Lakes', 'Laurentian', 'Prairie', 'Pacific', 'Rocky Mountain'], au: ['Australian', 'Southern', 'Pacific', 'Outback', 'Great Southern', 'Coral', 'Tasman', 'Murray'], sg: ['Singapore', 'Straits', 'Asia', 'Pacific', 'Orchid', 'Merlion'], hk: ['Hong Kong', 'Pearl River', 'Victoria', 'Kowloon', 'China', 'Oriental'], za: ['South African', 'Cape', 'Rand', 'Springbok', 'Kalahari', 'Highveld', 'Karoo'] };
 const MIX = { sg: [['en', .6, 'Ltd.'], ['zh', .4, 'Holdings Ltd.']], to: [['en', .88, 'Inc.'], ['fr', .12, 'Inc.']], sw: [['de', .62, 'AG'], ['fr', .26, 'SA'], ['it', .12, 'SA']], br: [['fr', .5, 'S.A.'], ['nl', .5, 'N.V.']] };
@@ -627,7 +640,7 @@ M.genCompany = function (r, ex, sec, used, usedTk, fb) {
   for (let t = 0; t < 60; t++) {
     let lang = ex.lang, lg = r.p(ex.lg);
     const mx = MIX[ex.k]; if (mx) { let u = r.u(), a = 0; for (const m of mx) { a += m[1]; if (u < a) { lang = m[0]; lg = m[2]; break; } } }
-    const wl = WD[lang] || WD.en; const stem = M.genStem(r, lang, ex); let word = r.p(wl[sec]); if (fb && sec === 1 && wl[1] && wl[1][0]) word = wl[1][0]; if (M._nv35 && lang === 'it' && ITW[word]) word = ITW[word];
+    const wl = WD[lang] || WD.en; const stem = M.genStem(r, lang, ex); let word = M._nv45 ? M.pickWordW(r, wl[sec], sec, lang) : r.p(wl[sec]); if (fb && sec === 1 && wl[1] && wl[1][0]) word = wl[1][0]; if (M._nv35 && lang === 'it' && ITW[word]) word = ITW[word];
     const pf = PFX[ex.k]; const u = r.u(); let name;
     if (lang === 'en' && pf && u < .22) name = r.p(pf) + ' ' + stem.split(' ').pop() + ' ' + word + ' ' + lg;
     else if (lang === 'en' && u < .4) name = stem + ' ' + lg;
@@ -936,7 +949,7 @@ M.World = function (seed, level, scenId, ext, sz) {
   M.setCT(ext !== undefined && ext >= 16, ext !== undefined && ext >= 17);
   M.resOn = ext !== undefined && ext >= 19;
   M.setUniverse(ext >= 36 ? 7 : ext >= 34 ? 6 : ext >= 22 ? 5 : ext >= 14 ? 4 : ext >= 13 ? 3 : ext >= 12 ? 2 : ext >= 11 ? 1 : 0);
-  this.ext = ext === undefined ? 2 : ext; M._nv35 = this.ext >= 35; M._nv37 = this.ext >= 37; this.nct = this.ext >= 7 ? M.CT.length : M.NCT0; this.bcap = this.ext >= 12 ? 2300 : this.ext >= 7 ? 1480 : 880; this.seed = seed >>> 0; this.level = level || 1; this.sc = M.getScen(scenId);
+  this.ext = ext === undefined ? 2 : ext; M._nv35 = this.ext >= 35; M._nv37 = this.ext >= 37; M._nv45 = this.ext >= 45; M._nv46 = this.ext >= 46; this.nct = this.ext >= 7 ? M.CT.length : M.NCT0; this.bcap = this.ext >= 12 ? 2300 : this.ext >= 7 ? 1480 : 880; this.seed = seed >>> 0; this.level = level || 1; this.sc = M.getScen(scenId);
   const NG = M.NG, L = M.L;
   this.rng = new M.Rng(this.seed ^ 0x9E3779B9);
   this.PX = new Float64Array(NG); this.TR = new Float64Array(NG); this.TI = new Float64Array(NG).fill(100);
@@ -1018,7 +1031,7 @@ W.initStocks = function () {
   if (this.ext >= 19) for (const e of M.EXCH) for (let k = e.s1 - (e.res || 0); k < e.s1; k++) { this.res[k] = 1; this.alive[k] = 0; }
   const used = new Set(), usedTk = new Set();
   for (const ex of M.EXCH) {
-    const cw = []; let a = 0; for (const s of M.SECT) { a += s.w * (ex.sw[s.k] || 1); cw.push(a); }
+    const cw = []; let a = 0; for (const s of M.SECT) { a += (M._nv46 && M.SECW46 ? M.SECW46[s.k] * ((M.SWADJ46[ex.k] || {})[s.k] || 1) : s.w) * (ex.sw[s.k] || 1); cw.push(a); }
     const g = ex.reg, R = M.REG[g];
     const nEx = ex.s1 - ex.s0, sdc = 1.3 + .12 * Math.log(Math.max(1, nEx / 100)), raw = []; let rs = 0;
     for (let i = 0; i < nEx; i++) { const x = Math.exp(r.nc() * sdc); raw.push(x); rs += x; }
@@ -1040,7 +1053,7 @@ W.initStocks = function () {
       this.eps0[i] = this.eps[i]; this.peB[i] = this.peT[i];
       this.pay[i] = Math.min(.95, S.pay * ex.pym * M.clamp(1 + r.nc() * .25, .2, 1.6) * (this.ext >= 7 ? .8 : 1) * (this.ext >= 8 ? 1 + .45 * M.clamp(-size, 0, 1) : 1));
       this.offs[i] = r.i(63);
-      this._fbc = this._fbc || {}; const fb = s === 1 && (this._fbc[ex.k] || 0) < 5; if (fb) this._fbc[ex.k] = (this._fbc[ex.k] || 0) + 1;
+      this._fbc = this._fbc || {}; const fb = s === 1 && (this._fbc[ex.k] || 0) < (this.ext >= 46 ? 1 : this.ext >= 45 ? 3 : 5); if (fb) this._fbc[ex.k] = (this._fbc[ex.k] || 0) + 1;
       const nm = M.genCompany(r, ex, s, used, usedTk, fb); this.sub[i] = nm.wi || 0;
       this.PX[i] = price; this.TI[i] = 100;
       this.A[i] = { gid: i, cls: 's', name: nm.name, tk: nm.tk, ex: ex.i };
@@ -1840,11 +1853,14 @@ W.step = function () {
   if (!this.lockMacro(d)) { const u = r.u(); let acc = 0; const row = M.RT[this.reg]; for (let j = 0; j < 4; j++) { acc += row[j]; if (u < acc) { this.reg = j; this.regSince = d;  break; } } }
   const RGc = M.RG[this.reg];
   // mercato
-  const sigma = Math.sqrt(this.h) * (this.ext >= 6 ? .92 : 1) * (this.ext >= 39 ? .96 : this.ext >= 38 ? .97 : 1); let z = r.ftc(); if (this.ext >= 38) { const e39 = this.ext >= 39; z = z > 1.5 ? 1.5 + (z - 1.5) * (e39 ? .72 : .8) : z < -1.5 ? -1.5 + (z + 1.5) * (e39 ? 1.28 : 1.15) : z; }
-  if (!this.sc) { const dev = Math.log(PX[this.E_WORLD] / 100) - (this.ext >= 7 ? .00025 : .00016) * d; mktAdd -= this.ext >= 38 && dev > 0 ? (this.ext >= 39 ? M.clamp(.0016 * dev, 0, .0045) : M.clamp(.0010 * dev, 0, .0030)) : M.clamp(.0005 * dev, -.0020, .0020); }
-  if (this.ext >= 20 && !this.sc && d > 252) { const tr = Math.log(PX[this.E_WORLD] / this.H[this.E_WORLD * L + ((d - 252) % L)]); if (this.ext >= 39) { if (tr > .16) mktAdd -= Math.min(.0040, .0050 * (tr - .16)); } else if (tr > .2) mktAdd -= Math.min(.0030, .0035 * (tr - .2)); }
-  this.msh = sigma * z / 100; let rmPct = RGc.mu + sigma * z; let rm = rmPct / 100 + mktAdd; rm = M.clamp(rm, -.14, .12);
-  const innov = rmPct - RGc.mu; this.h = (1 - .10 - .86) * RGc.sg * RGc.sg + (this.ext >= 38 ? (innov < 0 ? (this.ext >= 39 ? .17 : .15) : (this.ext >= 39 ? .04 : .05)) : .10) * innov * innov + .86 * this.h; if (this.h < .15) this.h = .15; else if (this.h > 9) this.h = 9;
+  const sigma = Math.sqrt(this.h) * (this.ext >= 6 ? .92 : 1) * (this.ext >= 39 ? .96 : this.ext >= 38 ? .97 : 1) * (this.ext >= 46 ? M._K46.sg : 1); let z = r.ftc(); if (this.ext >= 38) { const e39 = this.ext >= 39; z = z > 1.5 ? 1.5 + (z - 1.5) * (e39 ? .72 : .8) : z < -1.5 ? -1.5 + (z + 1.5) * (e39 ? 1.28 : 1.15) : z; }
+  if (this.ext >= 46 && this.pxw0 === undefined) this.pxw0 = PX[this.E_WORLD];
+  if (!this.sc) { const dev = Math.log(PX[this.E_WORLD] / (this.ext >= 46 ? this.pxw0 : 100)) - (this.ext >= 46 ? M._K46.tr : this.ext >= 7 ? .00025 : .00016) * d; mktAdd -= this.ext >= 38 && dev > 0 ? (this.ext >= 46 ? M.clamp(M._K46.hi * dev, 0, M._K46.hiMax) : this.ext >= 39 ? M.clamp(.0016 * dev, 0, .0045) : M.clamp(.0010 * dev, 0, .0030)) : this.ext >= 46 ? M.clamp(M._K46.lo * dev, -M._K46.loMax, 0) : M.clamp(.0005 * dev, -.0020, .0020); }
+  if (this.ext >= 20 && !this.sc && d > 252) { const tr = Math.log(PX[this.E_WORLD] / this.H[this.E_WORLD * L + ((d - 252) % L)]); if (this.ext >= 39) { if (this.ext >= 46) { if (tr > M._K46.upT) mktAdd -= Math.min(M._K46.upMax, M._K46.up * (tr - M._K46.upT)); } else if (tr > .16) mktAdd -= Math.min(.0040, .0050 * (tr - .16)); if (this.ext >= 46 && tr < -M._K46.ddT) mktAdd += Math.min(M._K46.ddMax, M._K46.dd * (-tr - M._K46.ddT)); } else if (tr > .2) mktAdd -= Math.min(.0030, .0035 * (tr - .2)); }
+  if (this.ext >= 46 && !this.sc) mktAdd -= M._K46.dr;
+  const muR = this.ext >= 44 && this.reg === 3 ? .040 : RGc.mu; /* ext 44: dopo i crolli il rimbalzo era troppo forte (anni oltre +60%) */
+  this.msh = sigma * z / 100; let rmPct = muR + sigma * z; let rm = rmPct / 100 + mktAdd; rm = M.clamp(rm, -.14, .12);
+  const innov = rmPct - muR; this.h = (1 - .10 - .86) * RGc.sg * RGc.sg + (this.ext >= 38 ? (innov < 0 ? (this.ext >= 39 ? .17 : .15) : (this.ext >= 39 ? .04 : .05)) : .10) * innov * innov + .86 * this.h; if (this.h < .15) this.h = .15; else if (this.h > 9) this.h = 9;
   const vs = M.clamp(sigma / .85, .6, 3);
   this.rm = rm; this.vs = vs;
   // tassi
@@ -1879,14 +1895,14 @@ W.step = function () {
     this.rs[s] = this.sectTr[s] + S.sv / 100 * vs * r.ftc() + S.oil * oilRet + (rateDelta ? S.rate * rateDelta / 100 : 0) + this.pSec[s];
   }
   for (let g = 0; g < 5; g++) this.rr[g] = M.REG[g].rv / 100 * vs * r.ftc() + this.pReg[g];
-  const rs = this.rs, rr = this.rr, vf = this.vf, clo = this.closedEx, exA = this.exch;
+  const rs = this.rs, rr = this.rr, vf = this.vf, clo = this.closedEx, exA = this.exch; const ivk = this.ext >= 44 ? .94 : 1; /* ext 44: rischio proprio dei titoli un po' più basso (ribassi massimi mediani del 70% erano troppi) */
   // azioni
   for (let i = 0; i < N; i++) {
     if (!this.alive[i]) { TR[i] = 0; DIV[i] = 0; continue; }
     const p0 = PX[i];
-    let base = this.beta[i] * rm + this.gam[i] * rs[this.sec[i]] + rr[this.reg_[i]] + this.ivol[i] * vs * r.ftc() + (this.xv[i] - 1) * (this.beta[i] * this.msh + rr[this.reg_[i]]);
+    let base = this.beta[i] * rm + this.gam[i] * rs[this.sec[i]] + rr[this.reg_[i]] + this.ivol[i] * ivk * vs * r.ftc() + (this.xv[i] - 1) * (this.beta[i] * this.msh + rr[this.reg_[i]]);
     const fair = this.eps[i] * this.peT[i] * vf; const lg = Math.log(p0 / fair); let a = (this.ext >= 39 ? -.00018 : -.00012) * lg - (lg > .5 ? .0002 * (lg - .5) : lg < -.5 ? .0002 * (lg + .5) : 0); a = a > .0006 ? .0006 : a < -.0006 ? -.0006 : a; base += a + (this.pay[i] / (this.peT[i] * vf) + M.SECT[this.sec[i]].g + this.gt[i] + this.gx[i]) / 252; if ((i + d) % 5 === 0) { const S0 = M.SECT[this.sec[i]].pe * this.pem[i]; this.peT[i] = M.clamp(this.peT[i] + .004 * (p0 / (this.eps[i] * vf) - this.peT[i]) + .004 * (this.peB[i] - this.peT[i]), .5 * S0, 2.6 * S0); }
-    if (this.ext >= 33) { const iv = this.ivol[i] * vs; base += (M.K33 === undefined ? 1.6 : M.K33) * iv * iv; } /* compensa il costo della volatilità propria: senza, il titolo mediano perdeva ~7 punti l'anno contro l'indice */
+    if (this.ext >= 33) { const iv = this.ivol[i] * ivk * vs; base += (M.K33 === undefined ? 1.6 : M.K33) * iv * iv; } /* compensa il costo della volatilità propria: senza, il titolo mediano perdeva ~7 punti l'anno contro l'indice */
     base += this.crowd[i] - .2 * this.tail[i]; this.crowd[i] = 0; this.tail[i] *= .8;
     base = M.clamp(base, -.25, .35);
     let jmp = JUMP[i];
@@ -2836,7 +2852,7 @@ M.taxOf = function (c) { return M.TAXC[c] || [.2, .2, .2, .25]; };
 
 M.Game = function (st, noSetup) {
   this.st = Object.assign({ seed: 1, level: 1, role: 'trader', years: 3, tax: true, maxLev: 3, name: 'Tu', scen: '' }, st);
-  if (this.st.ext === undefined && !noSetup) this.st.ext = 43;
+  if (this.st.ext === undefined && !noSetup) this.st.ext = 46;
   if (this.st.res === undefined) this.st.res = 'Italia'; this.applyTax();
   this.w = new M.World(this.st.seed, this.st.level, this.st.scen, this.st.ext, this.st.sz); M.refV = .25; M.refV64 = .2;
   this.w.mev = this.st.mev === undefined ? 1 : this.st.mev;
@@ -3425,6 +3441,7 @@ GP.amDay = function () {
     const botF = w.nFnd * (st >= 4 ? 1800 : st === 3 ? 450 : 0) * (f.kind === 'e' ? (ter < .3 ? 1.5 : .8) : (ter > 1.5 && !cap ? .6 : 1)); d.bot = (d.bot || 0) + botF;
     const pf = { ul: PRODF.ul, gs: PRODF.gs, fp: PRODF.fp, hdg: .5, peq: .3 }[f.prod] || 1; let nm = botF + 12000 * (1 + 3 * mS + 1.2 * a.dist) * sm * tm * young * pf * M.AMT[Math.min(M.AMT.length - 1, a.tier || 0)].mult / (1 + d.aum / 2e9) * Math.max(0, 1 + .25 * r.n());
     let prop = d.aum * (.00045 * (st - 2.5) - .00005 * Math.max(0, (ter - .6) / .6));
+    if (f.lev) { nm *= .4; prop -= d.aum * .0006; if (nr < -.04) prop -= d.aum * Math.min(.05, -nr * .6); } // prodotti a leva: nicchia di trader, raccolta ridotta, ricambio alto e fughe dopo i crolli
     if (cap && prop < 0) prop *= .35;
     if (w.rm < -.025) prop -= d.aum * .004 * (1 + Math.abs(w.rm) * 20) * (cap ? (f.prod === 'fp' ? .1 : .4) : 1);
     if (cap && f.prod === 'fp') nm += d.aum * .04 / 252; // contributi periodici (TFR, lavoratore, datore): la raccolta previdenziale è quasi costante
@@ -8110,7 +8127,7 @@ GP.amBoard = function () {
   M.instSubPick = (cat, t, x) => { const S = M.INST_SUB[cat]; if (!S) return null; const w = S.w[t] || S.l.map(() => 1), tot = w.reduce((p, q) => p + q, 0); let r = x * tot; for (let i = 0; i < S.l.length; i++) { if (r < w[i]) return S.l[i]; r -= w[i]; } return S.l[S.l.length - 1]; };
   M.INST_TH = [{ t: 'reg', v: 3 }, { t: 'reg', v: 4 }, { t: 'reg', v: 1 }, { t: 'reg', v: 2 }, { t: 'sec', v: 0 }, { t: 'sec', v: 2 }, { t: 'sec', v: 6 }];
   M.INST_PLAT = { ban: ['mix', 'flx', 'bond', 'eq', 'mon', 'gld'], ass: ['bond', 'mix', 'flx', 'mon'] };
-  M.instThN = th => th ? (th.t === 'reg' ? M.REG[th.v].n : M.SECT[th.v].n) : '';
+  M.instThN = th => th ? (th.t === 'reg' ? M.REG[th.v].n : th.t === 'sub' ? M.SUBS[th.s][th.b] : th.t === 'cm' ? th.nm : M.SECT[th.v].n) : '';
   M.instCatTxt = o => M.INST_CAT[o.cat || o.cls] + (o.req && o.req.sub ? ' ' + o.req.sub.toLowerCase().replace(/^(bilanciato|flessibile) ?/, '') : '') + (o.req && o.req.eq ? ' (azioni dal ' + M.f.n0(o.req.eq[0] * 100) + '% al ' + M.f.n0(o.req.eq[1] * 100) + '%, il resto in obbligazioni e liquidità)' : '') + (o.th ? ' · ' + M.instThN(o.th) : ''); /* la quota azionaria richiesta compare subito nel titolo della richiesta */
 
   GP.instOn = function () { return this.w.ext >= 21 && !!this.p.am && !this.p.am.emp; };
@@ -8137,7 +8154,7 @@ GP.amBoard = function () {
     else if (b >= .8) cat = 'bond'; else if (s >= .35 && s < .8) cat = 'mix'; else if (s >= .08 && s < .35 && b + cl >= .5) cat = 'flx';
     return { cat, s, b, c, x, cash, vol: this.instVol(f.gid), T: bt ? T / bt : 0, hy, en: secw[3] || 0, regw, secw };
   };
-  GP.instThShare = function (F, th) { if (!th || F.s < .05) return 0; return (th.t === 'reg' ? F.regw[th.v] || 0 : F.secw[th.v] || 0) / F.s; };
+  GP.instThShare = function (F, th) { if (!th) return 0; if (th.t === 'cm') { if (F.c < .05 || !F.cw) return 0; let q = 0; for (const k of th.set) q += F.cw[k] || 0; return q / F.c; } if (F.s < .05) return 0; if (th.t === 'sub') return ((F.subw || {})[th.s * 4 + th.b] || 0) / F.s; return (th.t === 'reg' ? F.regw[th.v] || 0 : F.secw[th.v] || 0) / F.s; };
   /* motivi per cui un fondo non rispetta una richiesta o una piattaforma (lista vuota = va bene) */
   GP.instCheck = function (f, o, opt) {
     const w = this.w, R = o.req || {}, F = this.instFund(f), out = [], cat = o.cat || o.cls; opt = opt || {};
@@ -8181,6 +8198,8 @@ GP.amBoard = function () {
   };
   GP.instBench = function (cat, n, th) {
     const w = this.w, e = this.instRet(w.E_WORLD, n), b = this.instRet(w.E_BOND, n);
+    if (th && th.t === 'cm') { let q = 0, c = 0; for (const k of th.set) { const r = this.instRet(M.RANGE.C[0] + k, n); if (r !== null) { q += r; c++; } } return c ? q / c : null; }
+    if (th && th.t === 'sub') return this.instBasket({ u: 'flt', sc: [th.s], sb: [th.b], n: 30, by: 'cap' }, n);
     if (th) return this.instBasket(th.t === 'reg' ? { u: 'reg', v: th.v, n: 50, by: 'cap' } : { u: 'sec', v: th.v, n: 30, by: 'cap' }, n);
     if (e === null || b === null) return null;
     if (cat === 'eq') return e; if (cat === 'bond') return b; if (cat === 'mix') return .6 * e + .4 * b; if (cat === 'flx') return .2 * e + .8 * b;
@@ -8190,7 +8209,7 @@ GP.amBoard = function () {
     return null;
   };
   GP.instBenchTxt = function (o) {
-    const cat = o.cat || o.cls; if (o.th) return o.th.t === 'reg' ? 'le maggiori 50 società di ' + M.REG[o.th.v].n : 'le maggiori 30 società del settore ' + M.SECT[o.th.v].n.toLowerCase();
+    const cat = o.cat || o.cls; if (o.th && o.th.t === 'cm') return 'media dei prezzi: ' + o.th.nm.toLowerCase(); if (o.th && o.th.t === 'sub') return 'le maggiori 30 società: ' + M.SUBS[o.th.s][o.th.b].toLowerCase(); if (o.th) return o.th.t === 'reg' ? 'le maggiori 50 società di ' + M.REG[o.th.v].n : 'le maggiori 30 società del settore ' + M.SECT[o.th.v].n.toLowerCase();
     return { eq: 'indice azionario mondiale', bond: 'indice obbligazionario euro', mix: '60% azionario mondiale + 40% obbligazionario', flx: '20% azionario mondiale + 80% obbligazionario', mon: 'fondo monetario', gld: 'prezzo dell\'oro', rea: 'le maggiori 30 società immobiliari' }[cat];
   };
   /* ---------- richieste ---------- */
@@ -8269,7 +8288,8 @@ GP.amBoard = function () {
       S.pl.push({ id: o.id, iss: o.iss, rn: o.rn, rt: o.rt, g: o.g, gn: o.gn, cat: o.cat, share: o.share, since: w.day, bad: 0, fl: 0, rc: 0 }); rm(); a.rep = Math.min(100, a.rep + 1);
       this.say('«' + o.gn + '» entra nella piattaforma di ' + o.rn, 'up'); return { ok: true, msg: 'Fondo inserito nella piattaforma di ' + nm + '.' };
     }
-    const el = this.instElig(o); if (!el.length) { rm(); return { ok: false, msg: 'Non hai più un fondo che rispetti i vincoli (' + (o.cat ? M.instCatTxt(o) : '') + '): la proposta decade.' }; }
+    const el = this.instElig(o); if (!el.length && o.custom) return { ok: false, msg: 'Non hai ancora un fondo che rispetti i vincoli: ' + this.instReqTxt(o) + '. Creane o adegua uno: la proposta resta aperta fino alla scadenza.' };
+    if (!el.length) { rm(); return { ok: false, msg: 'Non hai più un fondo che rispetti i vincoli (' + (o.cat ? M.instCatTxt(o) : '') + '): la proposta decade.' }; }
     const f = el[0]; S.ms.push({ id: o.id, k: o.k, iss: o.iss, rg: o.rg, rn: o.rn, rt: o.rt, cat: o.cat, cls: o.cat, th: o.th, aum: 0, size: o.size, fee: o.fee, g: f.gid, gn: f.name, since: w.day, dd: w.day + 21, req: o.req, wl: o.wl, fn: o.fn, bad: 0, earn: 0 }); rm();
     this.say(o.rn + ': due diligence in corso sul fondo «' + f.name + '» (4 settimane)', 'mid');
     return { ok: true, msg: 'Accettato: ' + nm + ' farà una due diligence di 4 settimane su «' + f.name + '».' };
@@ -9454,7 +9474,8 @@ M.Game.prototype.sriW = function (g) { const v = this.sri(g); return v ? ' · ri
    Niente usa l'rng del mondo (solo funzioni hash): il replay dei salvataggi resta identico. */
 (function () {
   const SLOT0 = 60; // X0+20…X0+59 cripto personali, X0+60…X1 obbligazioni personali (M.cls le riconosce come 'b')
-  M.PB_MAX = 6; M.PB_MIN = 500000; M.PB_FEE = .01; M.PB_LEGAL = 15000; M.PB_TEN = [3, 5, 7, 10]; M.PB_BAN = 1260;
+  M.PB_MAX = 6; M.PB_MIN = 50000; M.PB_FEE = .01; M.PB_LEGAL = 15000; M.PB_TEN = [3, 5, 7, 10]; M.PB_BAN = 1260;
+  M.pbLegal = x => M.clamp(x * .03, 3000, M.PB_LEGAL); // spese legali in proporzione per le emissioni piccole (identiche a prima da 500k in su)
   const SPT = [[0, .5], [.5, .8], [1.5, 1.5], [3, 3.4], [4.5, 5.6], [7, 11]];
   const spr = x => { if (x <= 0) return SPT[0][1]; for (let i = 1; i < SPT.length; i++) if (x <= SPT[i][0]) { const a = SPT[i - 1], b = SPT[i]; return a[1] + (b[1] - a[1]) * (x - a[0]) / (b[0] - a[0]); } return SPT[SPT.length - 1][1]; };
   const lab = lev => lev < .5 ? 'A' : lev < 1.5 ? 'BBB' : lev < 3 ? 'BB' : lev < 4.5 ? 'B' : 'CCC';
@@ -9469,7 +9490,7 @@ M.Game.prototype.sriW = function (g) { const v = this.sri(g); return v ? ' · ri
   /* anteprima di un'emissione: rendimento di mercato, domanda, importo collocato, costi */
   GP.pbQuote = function (c, face, T, cpn) {
     const yF = this.pbYield(c, T, face), sf = 1 / (1 + face / (1e7 + 12 * Math.max(0, c.ebA || 0)));
-    const m = M.clamp(1.3 + 1.6 * (cpn - yF), 0, 3.2) * sf, placed = Math.min(face, face * m), fee = placed * M.PB_FEE + M.PB_LEGAL;
+    const m = M.clamp(1.3 + 1.6 * (cpn - yF), 0, 3.2) * sf, placed = Math.min(face, face * m), fee = placed * M.PB_FEE + M.pbLegal(placed);
     return { yF, m, placed, fee, net: placed - fee, rat: lab(this.pbLev(c, face)), lev: this.pbLev(c, face), cpnYear: placed * cpn / 100, fair: Math.ceil(yF * 4 - 1e-9) / 4 };
   };
   GP.pbSync = function (c) { let d = 0, k = 0; for (const b of this.pbActive(c.id)) { d += b.units * 100; k += b.units * 100 * b.c; } c.bd = d; c.bdc = k; };
@@ -9497,7 +9518,7 @@ M.Game.prototype.sriW = function (g) { const v = this.sri(g); return v ? ' · ri
     const g = slot(w); if (g < 0) return { ok: false, msg: 'Nessuno slot libero' };
     const q = this.pbQuote(c, face, T, cpn); const placed = Math.floor(q.placed / 100) * 100;
     if (placed < M.PB_MIN) return { ok: false, msg: 'Domanda insufficiente: il mercato compra solo ' + M.f.eur(placed) + ' a questa cedola (il rendimento di mercato è ' + M.f.n2(q.yF) + '%)' };
-    const fee = placed * M.PB_FEE + M.PB_LEGAL; c.cash += placed - fee; c.debt += placed;
+    const fee = placed * M.PB_FEE + M.pbLegal(placed); c.cash += placed - fee; c.debt += placed;
     const yr = M.dateParts(w.dates[d]).y + T, nm = c.name.replace(/\s+(S\.p\.A\.|S\.r\.l\.|Srl|Spa)\.?$/i, '').trim();
     let base = (nm.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4) || 'BOND') + T + 'C', tk = base, i = 0; while (this.tkTaken(tk)) tk = base + String.fromCharCode(65 + (i++ % 26));
     const b = { id: (p.pbId = (p.pbId || 0) + 1), gid: g, cid: c.id, cname: c.name, name: nm + ' ' + cpn.toFixed(2).replace('.', ',') + '% ' + yr, tk, tn: T, T, c: cpn / 100, rat: q.rat, rat0: q.rat, def: 0, corp: -3, units: placed / 100, face0: placed, born: d, mat: d + Math.round(T * 252), dm: 0, neg: 0, cu: M.EURI, ct: 0, yN: q.yF, my: yr, px: 100, hired: !!c.hired };
@@ -9574,6 +9595,114 @@ M.Game.prototype.sriW = function (g) { const v = this.sri(g); return v ? ' · ri
     for (const co of G.p.companies) G.pbSync(co);
     G.xoFix(c.o.xo); return G;
   };
+})();
+/* ============ Mercato Vivo — richieste su misura dei clienti istituzionali (v3.24) ============
+   Prima le proposte arrivavano solo se avevi già un fondo adatto, con pochi temi (4 aree, 3 settori) e senza fasce di percentuale.
+   Ora, ogni tanto, un cliente chiede un fondo (o un ETF) che ancora non hai: micro-settori (difesa, semiconduttori, biotech, rinnovabili…),
+   materie prime per tema (energia, agricole, preziosi…), fasce di allocazione (aree, settori, obbligazioni societarie, materie prime nei bilanciati,
+   peso massimo del singolo titolo). Hai circa 7 mesi per creare o adeguare il fondo; la proposta resta aperta finché non scade.
+   Tutto nasce da hash del seme e del giorno (nessun rng del mondo) e vive in p.am.inst: nessun effetto sul replay dei salvataggi. */
+(function () {
+  const GP = M.Game.prototype, clp = M.clamp;
+  const CMSETS = [
+    { nm: 'Oro e argento', set: [2, 3], vol: .26 }, { nm: 'Metalli preziosi', set: [2, 3, 5], vol: .28 }, { nm: 'Energia', set: [0, 1], vol: .45 },
+    { nm: 'Metalli industriali', set: [4, 5, 6], vol: .36 }, { nm: 'Agricole', set: [7, 8, 9, 10, 11], vol: .34 }, { nm: 'Oro', set: [2], vol: .22 },
+    { nm: 'Petrolio', set: [0], vol: .45 }, { nm: 'Cereali', set: [7, 8], vol: .34 }, { nm: 'Alimentari tropicali', set: [9, 10, 11], vol: .40 },
+    { nm: 'Materie prime non agricole', set: [0, 1, 2, 3, 4, 5, 6], vol: .34, top: .4 }
+  ];
+  const MICRO_W = { '6,1': 12, '0,3': 4, '2,1': 3, '3,3': 3, '2,3': 2, '0,2': 2.5 }; // difesa in testa (la più richiesta), poi semiconduttori, biotech, rinnovabili, software
+  const catW = {
+    prev: { mix: 3, bond: 2, eq: 2, rea: 1, flx: 1, gld: 1 }, ass: { bond: 3, mix: 2, flx: 1, eq: 1, gld: .6 }, ban: { mix: 2, eq: 2, bond: 1, gld: 1, flx: 1 },
+    sgr: { eq: 4, gld: 1.5, bond: 1, mix: 1, rea: 1 }, big: { eq: 4, gld: 1.5, bond: 1.5, rea: 1 }, bou: { eq: 4, gld: 1, mix: 1, bond: 1 }, alt: { eq: 2, gld: 3, rea: 1.5, flx: 1 }
+  };
+  const pcs = x => M.f.n0(x * 100) + '%';
+  /* verifica delle fasce, sui dati calcolati da instFund */
+  const chk = (F, c) => {
+    const band = (x, lo, hi, nm) => { if (lo !== undefined && x < lo - .02) return nm + ' al ' + pcs(x) + ': sotto il ' + pcs(lo); if (hi !== undefined && x > hi + .02) return nm + ' al ' + pcs(x) + ': oltre il ' + pcs(hi); return ''; };
+    if (c.k === 'reg') { if (F.s < .05) return 'servono azioni per rispettare le fasce per area'; return band((F.regw[c.v] || 0) / F.s, c.lo, c.hi, M.REG[c.v].n + ' (quota delle azioni)'); }
+    if (c.k === 'sec') { if (F.s < .05) return 'servono azioni per rispettare le fasce per settore'; return band((F.secw[c.v] || 0) / F.s, c.lo, c.hi, M.SECT[c.v].n + ' (quota delle azioni)'); }
+    if (c.k === 'corp') { if (F.b < .05) return 'servono obbligazioni per la fascia sulle societarie'; return band((F.corp || 0) / F.b, c.lo, c.hi, 'obbligazioni societarie (quota del comparto obbligazionario)'); }
+    if (c.k === 'bw') return band(F.b, c.lo, c.hi, 'obbligazioni');
+    if (c.k === 'cmw') return band(F.c, c.lo, c.hi, 'materie prime');
+    if (c.k === 'top') return (F.top || 0) > c.max + .005 ? 'un singolo titolo pesa il ' + pcs(F.top) + ': oltre il ' + pcs(c.max) : '';
+    return '';
+  };
+  const txtC = c => {
+    const rng = (lo, hi) => lo !== undefined && hi !== undefined ? 'tra il ' + pcs(lo) + ' e il ' + pcs(hi) : hi !== undefined ? 'non oltre il ' + pcs(hi) : 'almeno il ' + pcs(lo);
+    if (c.k === 'reg') return M.REG[c.v].n + ' ' + rng(c.lo, c.hi) + ' delle azioni';
+    if (c.k === 'sec') return 'settore ' + M.SECT[c.v].n.toLowerCase() + ' ' + rng(c.lo, c.hi) + ' delle azioni';
+    if (c.k === 'corp') return 'obbligazioni societarie ' + rng(c.lo, c.hi) + ' del comparto obbligazionario';
+    if (c.k === 'bw') return 'obbligazioni ' + rng(c.lo, c.hi) + ' del fondo';
+    if (c.k === 'cmw') return 'materie prime ' + rng(c.lo, c.hi) + ' del fondo';
+    if (c.k === 'top') return 'nessun titolo oltre il ' + pcs(c.max) + ' del fondo';
+    return '';
+  };
+  /* dati aggiuntivi sul fondo: micro-settori, singole materie prime, societarie, titolo più pesante */
+  const iF = GP.instFund;
+  GP.instFund = function (f) {
+    const F = iF.call(this, f), w = this.w, bm = this.instBM(), C0 = M.RANGE.C[0], subw = {}, cw = {}; let corp = 0, top = 0;
+    for (let j = 0; j < f.mem.length; j++) {
+      const g = f.mem[j], q = f.w[j], k = M.cls(g);
+      if (k === 's') { const key = w.sec[g] * 4 + w.sub[g]; subw[key] = (subw[key] || 0) + q; } else if (k === 'c') cw[g - C0] = (cw[g - C0] || 0) + q; else if (k === 'b') { const B = bm[g]; if (B && B.corp >= 0) corp += q; }
+      if ((k === 's' || k === 'b' || k === 'c' || k === 'x') && q > top) top = q;
+    }
+    F.subw = subw; F.cw = cw; F.corp = corp; F.top = top; return F;
+  };
+  const iC = GP.instCheck;
+  GP.instCheck = function (f, o, opt) {
+    const out = iC.call(this, f, o, opt), xc = o.req && o.req.xc; if (xc && xc.length) { const F = this.instFund(f); for (const c of xc) { const r = chk(F, c); if (r) out.push(r); } } return out;
+  };
+  const iR = GP.instReqTxt;
+  GP.instReqTxt = function (o) { const b = iR.call(this, o), xc = o.req && o.req.xc; return xc && xc.length ? b + ', ' + xc.map(txtC).join(', ') : b; };
+  /* richiesta di un ETF invece di un fondo gestito (o.fk === 'e') */
+  const iE = GP.instElig;
+  GP.instElig = function (o) {
+    if (typeof o === 'string' || !o || o.fk !== 'e') return iE.call(this, o);
+    const a = this.p.am, w = this.w, out = [];
+    for (const g of a.funds) { const f = w.fundMap[g]; if (!f || f.closed || f.kind !== 'e' || f.lev) continue; if (!this.instCheck(f, o).length) out.push(f); }
+    out.sort((x, y) => (y.stars || 3) - (x.stars || 3) || x.ter - y.ter); return out;
+  };
+  /* ---------- generazione ---------- */
+  const wpick = (L, wf, u0) => { let t = 0; const ws = L.map(x => { const v = wf(x); t += v; return v; }); let r = u0 * t; for (let i = 0; i < L.length; i++) { if (r < ws[i]) return L[i]; r -= ws[i]; } return L[L.length - 1]; };
+  GP.instBuildX = function (cat, t, R, u) {
+    const S = this.instS(), rc = S.rc || (S.rc = []), pen = key => rc.includes(key) ? .12 : 1; let th = null; const xc = [], add = c => { if (xc.length < 2 && !xc.some(y => y.k === c.k && (y.v === c.v))) xc.push(c); }; let key = cat, vol = 0, esgOff = false, fk = null;
+    const sectCap = () => { const v = [0, 1, 2, 3, 4, 6][Math.floor(u(71) * 6)], cap = u(72) < .6; add(cap ? { k: 'sec', v, hi: [.15, .2, .25][Math.floor(u(73) * 3)] } : { k: 'sec', v, lo: [.1, .15, .2][Math.floor(u(73) * 3)] }); key += ':s' + v; };
+    const regBand = () => { const v = Math.floor(u(74) * 5), c = M.REG[v].w * (.6 + u(75) * .9); if (u(76) < .45) add({ k: 'reg', v, lo: 0, hi: +clp(Math.round(c * 20) / 20 + .05, .1, .6).toFixed(2) }); else add({ k: 'reg', v, lo: +clp(Math.round((c - .1) * 20) / 20, 0, .6).toFixed(2), hi: +clp(Math.round((c + .1) * 20) / 20, .15, .8).toFixed(2) }); key += ':r' + v; };
+    const topCap = () => { add({ k: 'top', max: [.03, .04, .05][Math.floor(u(77) * 3)] }); key += ':t'; };
+    if (cat === 'eq') {
+      const r = u(70);
+      if (r < .5) { const L = []; for (let s = 0; s < M.SUBS.length; s++) if (s !== 9) for (let b = 0; b < 4; b++) L.push([s, b]); const pk = wpick(L, x => (MICRO_W[x[0] + ',' + x[1]] || 1) * pen('eq:m' + x[0] + x[1]), u(78)); th = { t: 'sub', s: pk[0], b: pk[1] }; key = 'eq:m' + pk[0] + pk[1]; vol = .31; if (pk[0] === 3) esgOff = true; if (u(79) < .3) topCap(); }
+      else if (r < .75) { regBand(); if (u(80) < .6) sectCap(); } else if (r < .92) { sectCap(); if (u(81) < .5) topCap(); } else topCap();
+      if (u(82) < .22 && ['sgr', 'big', 'bou', 'alt', 'ban', 'prev'].includes(t)) fk = 'e';
+    } else if (cat === 'rea') { const b = Math.floor(u(83) * 4); th = { t: 'sub', s: 9, b }; key = 'rea:m' + b; vol = .3; if (u(84) < .4) regBand(); }
+    else if (cat === 'gld') { const cs = wpick(CMSETS, x => pen('gld:' + x.nm) * (x.nm === 'Oro' ? 1.2 : 1), u(85)); th = { t: 'cm', nm: cs.nm, set: cs.set }; key = 'gld:' + cs.nm; vol = cs.vol; if (cs.top) add({ k: 'top', max: cs.top }); esgOff = cs.set.includes(0) || cs.set.includes(1); if (u(86) < .3) fk = 'e'; }
+    else if (cat === 'bond') { const a = Math.floor(u(87) * 3); if (a === 0) { const lo = [.1, .2, .3][Math.floor(u(88) * 3)]; add({ k: 'corp', lo, hi: lo + .2 }); key += ':c' + lo; } else if (a === 1) { add({ k: 'corp', lo: 0, hi: [.1, .2, .3][Math.floor(u(88) * 3)] }); key += ':c0'; } else topCap(); if (u(89) < .3) topCap(); }
+    else if (cat === 'mix' || cat === 'flx') {
+      const R0 = this.instReq(M.INST_PROF[t] || M.INST_PROF.ban, cat, u, t), eq = R0.eq || [.4, .6], mid = (eq[0] + eq[1]) / 2, a = u(90);
+      if (a < .45) { const lo = +(.04 + Math.floor(u(91) * 3) * .02).toFixed(2); add({ k: 'cmw', lo, hi: +(lo + .06).toFixed(2) }); key += ':cm'; }
+      else if (a < .75) { const bm = clp(1 - mid - .1, .2, .9); add({ k: 'bw', lo: +clp(Math.round((bm - .08) * 20) / 20, .1, .9).toFixed(2), hi: +clp(Math.round((bm + .08) * 20) / 20, .2, .95).toFixed(2) }); key += ':b'; }
+      else { const lo = [.1, .2][Math.floor(u(92) * 2)]; add({ k: 'corp', lo, hi: lo + .25 }); key += ':c'; }
+      if (u(93) < .35) regBand();
+    }
+    return { th, xc, key, vol, esgOff, fk };
+  };
+  /* proposta su misura: stessa struttura delle altre (mandato o delega), ma senza pretendere che il fondo esista già */
+  GP.instMonthX = function () {
+    const a = this.p.am, w = this.w, S = this.instS(), u = k => M.hu(this.st.seed + 9595, w.day, k);
+    if (w.day < 126 || a.rep < 30 || !w.iss) return; if (S.of.filter(o => o.custom).length >= 2) return;
+    const f = clp(a.rep / 60, .4, 1.6), full = S.ms.length + S.pl.length >= this.instLim() * 2; if (full || u(60) > .3 * f) return;
+    const busy = new Set(S.ms.map(m => m.iss).concat(S.of.map(o => o.iss))), asDel = !!a.riv && u(61) < .4 && S.ms.filter(m => m.k === 'del').length < this.instLim();
+    let L = asDel ? a.riv.filter(R => M.INST_PROF[R.t] && M.INST_PROF[R.t].aum && !busy.has(R.id) && a.rep >= M.INST_PROF[R.t].rep) : w.iss.filter(R => (R.t === 'prev' || R.t === 'ass' || R.t === 'ban') && !busy.has(R.id) && a.rep >= M.INST_PROF[R.t].rep);
+    if (!L.length) return; const R = L[Math.floor(u(62) * L.length) % L.length], cw = catW[R.t]; if (!cw) return;
+    const cats = Object.keys(cw); const cat = wpick(cats, c => cw[c] * (S.rc && S.rc.slice(-3).some(k => k.split(':')[0] === c) ? .5 : 1), u(63));
+    const X = this.instBuildX(cat, R.t, R, u); const th = X.th; if (asDel && cat !== 'eq' && cat !== 'gld' && cat !== 'rea') return;
+    const o = asDel ? this.instMkDel(R, cat, th, u) : this.instMkMan(R, cat, u); if (!o) return;
+    o.th = th; o.req.xc = X.xc; o.req.days = 70; if (X.vol) o.req.vol = Math.max(o.req.vol, X.vol); if (X.esgOff) o.req.esg = false; o.custom = 1; if (X.fk && !asDel) o.fk = X.fk; o.exp = w.day + 150;
+    (S.rc || (S.rc = [])).push(X.key); if (S.rc.length > 8) S.rc.shift();
+    this.instPush(o, R.n + (asDel ? ' vuole delegarti la gestione ' : ' cerca un ' + (o.fk === 'e' ? 'ETF' : 'fondo') + ' per un mandato ') + M.instCatTxt(o) + ' da ' + M.f.big(o.size) + ': ' + (o.fk === 'e' ? 'te lo chiede su misura' : 'se non ce l\'hai, puoi crearlo'));
+  };
+  const mo1 = GP.amMonth2;
+  GP.amMonth2 = function () { mo1.call(this); if (this.instOn() && this.instMonthX) this.instMonthX(); };
 })();
 /* ============ Mercato Vivo — gestione aziendale più profonda: fornitori e turni, vista per sede, valore dell'AD, espansione ragionata ============ */
 (function () {
@@ -12782,7 +12911,7 @@ function instCard() {
       const del = o.k === 'del', share = pc(o.size, G.amAum() + o.size);
       h += `<div class="card acc"><div class="note" style="margin:0"><b>${esc(o.rn)}</b> (${T(o.rt)}) ${del ? `vuole <b>delegarti la gestione ${esc(M.instCatTxt(o))}</b> del suo fondo «${esc(o.fn)}»` : `vuole affidarti un <b>mandato ${esc(M.instCatTxt(o))}</b>${o.wl ? ' con il <b>marchio della banca</b> (fondo bianco: la sua rete lo distribuisce)' : ''}`} per <b>${F.big(o.size)}</b>, commissione <b>${F.n2(o.fee)}%</b> l'anno.</div>
       <div class="note" style="margin:6px 0 0;font-size:12px">${del ? `Gestore con ${F.big(o.P)} di patrimonio` : `Patrimonio del cliente circa ${F.big(o.P)}`}${o.want > o.size ? ` · avrebbe voluto ${F.big(o.want)}, ma oltre il ${share} del tuo patrimonio sarebbe troppa concentrazione` : ''} · pesa il ${share} del tuo patrimonio gestito.</div>
-      <div class="note" style="margin:6px 0 0;font-size:12px"><b>Vincoli:</b> ${esc(G.instReqTxt(o))}. Benchmark: ${esc(G.instBenchTxt(o))}. ${!del && G.rivBidTxt && G.rivBidTxt(o) ? `<b>Gara:</b> il cliente confronta il tuo fondo con ${esc(G.rivBidTxt(o))}. ` : ''}Dopo l'accettazione c'è una due diligence di 4 settimane; poi ogni 3 mesi un esame sul rendimento e sui vincoli: due esami negativi di fila e il mandato viene revocato.</div>${tail}${acts('Tratta la commissione')}</div>`;
+      <div class="note" style="margin:6px 0 0;font-size:12px"><b>Vincoli:</b> ${esc(G.instReqTxt(o))}. Benchmark: ${esc(G.instBenchTxt(o))}. ${!del && G.rivBidTxt && G.rivBidTxt(o) ? `<b>Gara:</b> il cliente confronta il tuo fondo con ${esc(G.rivBidTxt(o))}. ` : ''}${o.custom ? `<b>Su misura:</b> ${o.fk === 'e' ? 'serve un tuo ETF' : 'serve un tuo fondo gestito'} che rispetti questi vincoli; se non ce l'hai, puoi crearlo entro la scadenza. ` : ''}Dopo l'accettazione c'è una due diligence di 4 settimane; poi ogni 3 mesi un esame sul rendimento e sui vincoli: due esami negativi di fila e il mandato viene revocato.</div>${tail}${acts('Tratta la commissione')}</div>`;
     }
   }
   if (S.ms.length || S.pl.length) {
